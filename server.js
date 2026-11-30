@@ -424,7 +424,7 @@ app.post('/api/download', rateLimit, async (req, res) => {
     const publicError = error instanceof DownloadError ? error : friendlyError(error);
     console.error('[download]', error);
     if (!res.headersSent) {
-      res.status(publicError.status || 502).json({ error: publicError.message });
+      res.status(publicError.status || 400).json({ error: publicError.message });
     }
   } finally {
     releaseDownloadSlot();
