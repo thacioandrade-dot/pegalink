@@ -47,7 +47,12 @@ const panel = document.getElementById('download-panel');
 const downloadStatus = document.getElementById('download-status');
 const downloadPercent = document.getElementById('download-percent');
 const progressBar = document.getElementById('progress-bar');
+const progressTrack = document.getElementById('progress-track');
 const downloadDetail = document.getElementById('download-detail');
+
+const searchProgress = document.getElementById('search-progress');
+const searchProgressBar = document.getElementById('search-progress-bar');
+const searchProgressText = document.getElementById('search-progress-text');
 
 const PLATFORM_LABELS = {
   youtube: 'YouTube',
@@ -63,6 +68,10 @@ const HOSTS = {
 
 let currentVideo = null;
 let autoSearchTimer = null;
+let searchProgressFrame = null;
+let downloadAnimFrame = null;
+let downloadDisplay = 0;
+let downloadTarget = 0;
 
 // Cache local da sessão: repetir a mesma URL não espera nem o info do servidor.
 // O servidor também mantém cache por 10 minutos; este aqui evita a ida e volta.
@@ -121,6 +130,12 @@ function scheduleAutoSearch(delay = 150) {
 function applyPastedText(text) {
   input.value = extractUrl(text);
   input.dispatchEvent(new Event('input'));
+  if (!input.value) return;
+  if (!isAcceptedLink(input.value)) {
+    showError('Esse texto não parece um link. Cole uma URL do YouTube, TikTok ou Instagram.');
+    return;
+  }
+  if (!searchBtn.disabled) startSearchProgress();
   scheduleAutoSearch();
 }
 
@@ -139,6 +154,84 @@ function clearError() {
 function setLoading(loading) {
   searchBtn.classList.toggle('is-loading', loading);
   searchBtn.disabled = loading;
+  searchBtn.setAttribute('aria-busy', String(loading));
+}
+
+// Barrinha curta durante a busca: enche em 5s e depois fica cheia enquanto a
+// resposta termina de chegar. Não atrasa o resultado — some assim que ele aparece.
+function clearSearchProgress() {
+  if (searchProgressFrame) cancelAnimationFrame(searchProgressFrame);
+  searchProgressFrame = null;
+  searchProgress.hidden = true;
+  searchProgress.classList.remove('is-waiting');
+  searchProgressBar.style.width = '0%';
+  searchProgressText.textContent = '';
+}
+
+function startSearchProgress() {
+  if (!searchProgress.hidden) return;
+  clearSearchProgress();
+  searchProgress.hidden = false;
+  searchProgressText.textContent = 'Buscando vídeo…';
+  const startedAt = performance.now();
+  const tick = (now) => {
+    const percent = Math.min(100, ((now - startedAt) / 5000) * 100);
+    searchProgressBar.style.width = `${percent}%`;
+    if (percent >= 100) {
+      searchProgressText.textContent = 'Ainda buscando…';
+      searchProgress.classList.add('is-waiting');
+      searchProgressFrame = null;
+      return;
+    }
+    searchProgressFrame = requestAnimationFrame(tick);
+  };
+  searchProgressFrame = requestAnimationFrame(tick);
+}
+
+// A barra de download cresce suavemente até 99% e só chega a 100% quando o
+// arquivo realmente termina. Quando o servidor informa Content-Length, ela
+// segue o percentual real; quando não informa, usa uma estimativa visual.
+function paintDownloadProgress(value) {
+  const percent = Math.min(100, Math.max(0, Math.round(value)));
+  progressBar.style.width = `${percent}%`;
+  downloadPercent.textContent = `${percent}%`;
+  progressTrack.setAttribute('aria-valuenow', String(percent));
+}
+
+function setDownloadTarget(percent) {
+  downloadTarget = Math.max(downloadDisplay, Math.min(100, percent));
+}
+
+function stopDownloadAnimation() {
+  if (downloadAnimFrame) cancelAnimationFrame(downloadAnimFrame);
+  downloadAnimFrame = null;
+}
+
+function startDownloadAnimation() {
+  stopDownloadAnimation();
+  downloadDisplay = 0;
+  downloadTarget = 12;
+  progressBar.classList.remove('is-indeterminate', 'is-error', 'is-done');
+  const tick = () => {
+    const diff = downloadTarget - downloadDisplay;
+    downloadDisplay += Math.abs(diff) > 0.2 ? diff * 0.14 : diff;
+    paintDownloadProgress(downloadDisplay);
+    if (Math.abs(downloadTarget - downloadDisplay) > 0.2) {
+      downloadAnimFrame = requestAnimationFrame(tick);
+    } else {
+      downloadAnimFrame = null;
+    }
+  };
+  downloadAnimFrame = requestAnimationFrame(tick);
+}
+
+function finishDownloadAnimation(success) {
+  stopDownloadAnimation();
+  downloadDisplay = 100;
+  downloadTarget = 100;
+  paintDownloadProgress(100);
+  progressBar.classList.remove('is-indeterminate', 'is-error', 'is-done');
+  progressBar.classList.add(success ? 'is-done' : 'is-error');
 }
 
 function formatDuration(seconds) {
@@ -235,6 +328,7 @@ function setBusy(busy, activeButton) {
   for (const button of formatsGrid.querySelectorAll('.format-btn')) {
     button.disabled = busy && button !== activeButton;
     button.classList.toggle('is-downloading', busy && button === activeButton);
+    button.setAttribute('aria-busy', String(busy && button === activeButton));
   }
 }
 
@@ -244,10 +338,9 @@ async function startDownload(option, button) {
   setBusy(true, button);
   panel.hidden = false;
   downloadStatus.textContent = 'Preparando o arquivo…';
-  downloadPercent.textContent = '';
   downloadDetail.textContent = '';
-  progressBar.style.width = '0%';
-  progressBar.classList.add('is-indeterminate');
+  startDownloadAnimation();
+  paintDownloadProgress(0);
 
   try {
     const response = await fetch('/api/download', {
@@ -275,14 +368,14 @@ async function startDownload(option, button) {
     if (!response.body) {
       const blob = await response.blob();
       saveBlob(blob, fileName);
-      finishSuccess(total || blob.size, total > 0);
+      finishSuccess(total || blob.size);
       return;
     }
 
     const reader = response.body.getReader();
     const chunks = [];
     let received = 0;
-    progressBar.classList.remove('is-indeterminate');
+    const startedAt = performance.now();
     downloadStatus.textContent = 'Baixando…';
 
     for (;;) {
@@ -292,23 +385,24 @@ async function startDownload(option, button) {
       received += value.length;
 
       if (total > 0) {
-        const percent = Math.min(100, Math.round((received / total) * 100));
-        progressBar.style.width = `${percent}%`;
-        downloadPercent.textContent = `${percent}%`;
+        setDownloadTarget(Math.min(99, (received / total) * 100));
+        downloadDetail.textContent = `${formatBytes(received)} de ${formatBytes(total)}`;
       } else {
+        // Sem Content-Length: sobe devagar até 95% e deixa o último passo
+        // para o momento em que o arquivo é salvo de verdade.
+        const elapsed = performance.now() - startedAt;
+        setDownloadTarget(95 * (1 - Math.exp(-elapsed / 12_000)));
         downloadDetail.textContent = formatBytes(received);
       }
     }
 
     saveBlob(new Blob(chunks, { type: mimeType }), fileName);
-    finishSuccess(received, total > 0);
+    finishSuccess(received);
   } catch (error) {
     downloadStatus.textContent = 'Não foi possível baixar';
     const detail = error.detail ? ` Detalhe: ${error.detail}` : '';
     downloadDetail.textContent = `${error.message || 'Tente novamente em instantes.'}${detail}`;
-    downloadPercent.textContent = '';
-    progressBar.style.width = '100%';
-    progressBar.classList.add('is-error');
+    finishDownloadAnimation(false);
   } finally {
     setBusy(false);
   }
@@ -325,15 +419,10 @@ function saveBlob(blob, fileName) {
   setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
 }
 
-function finishSuccess(received, hadTotal) {
+function finishSuccess(received) {
   downloadStatus.textContent = 'Download concluído!';
   downloadDetail.textContent = `Arquivo salvo no seu dispositivo (${formatBytes(received)}).`;
-  if (hadTotal) {
-    progressBar.style.width = '100%';
-    downloadPercent.textContent = '100%';
-  } else {
-    progressBar.classList.add('is-indeterminate');
-  }
+  finishDownloadAnimation(true);
 }
 
 input.addEventListener('input', () => {
@@ -344,6 +433,8 @@ input.addEventListener('input', () => {
     chip.hidden = false;
   } else {
     chip.hidden = true;
+    clearAutoSearch();
+    clearSearchProgress();
   }
 });
 
@@ -366,6 +457,7 @@ input.addEventListener('paste', (event) => {
 
 clearBtn.addEventListener('click', () => {
   clearAutoSearch();
+  clearSearchProgress();
   input.value = '';
   chip.hidden = true;
   clearError();
@@ -384,6 +476,7 @@ form.addEventListener('submit', async (event) => {
     return;
   }
 
+  if (searchProgress.hidden) startSearchProgress();
   setLoading(true);
   resetResult();
 
@@ -412,12 +505,14 @@ form.addEventListener('submit', async (event) => {
   } catch (error) {
     showError(error.message || 'Tente novamente em instantes.', error.detail);
   } finally {
+    clearSearchProgress();
     setLoading(false);
   }
 });
 
 newSearchBtn.addEventListener('click', () => {
   clearAutoSearch();
+  clearSearchProgress();
   resetResult();
   input.value = '';
   chip.hidden = true;

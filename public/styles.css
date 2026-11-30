@@ -154,6 +154,11 @@ h1 { font-size: clamp(2.3rem, 6vw, 4.1rem); margin: 24px 0 18px; font-weight: 80
   background: rgba(139, 107, 255, 0.14); color: #c3b5ff; border: 1px solid rgba(139, 107, 255, 0.3);
 }
 .form-error { color: var(--danger); font-size: 0.85rem; }
+.search-progress { flex: 1 1 160px; min-width: 140px; max-width: 240px; }
+.search-progress > span { display: block; font-size: 0.72rem; color: var(--muted); }
+.search-progress.is-waiting > span { color: var(--teal); }
+.search-progress-track { height: 4px; margin-top: 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.search-progress-bar { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, var(--violet), var(--teal)); }
 
 .trust-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 22px; margin-top: 26px; color: var(--muted); font-size: 0.84rem; }
 .trust-row span { display: inline-flex; align-items: center; gap: 7px; }
@@ -206,6 +211,7 @@ h1 { font-size: clamp(2.3rem, 6vw, 4.1rem); margin: 24px 0 18px; font-weight: 80
 .progress-track { height: 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; margin-top: 12px; }
 .progress-bar { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, var(--violet), var(--teal)); transition: width 0.2s ease; }
 .progress-bar.is-indeterminate { width: 35%; animation: slide 1.1s ease-in-out infinite; }
+.progress-bar.is-done { background: linear-gradient(90deg, var(--teal), #8af3df); animation: none; }
 .progress-bar.is-error { background: var(--danger); animation: none; }
 @keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
 #download-detail { margin: 9px 0 0; font-size: 0.75rem; color: var(--muted); }

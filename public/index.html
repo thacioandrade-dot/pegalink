@@ -44,8 +44,8 @@
   <meta name="twitter:image" id="twitter-image" content="http://localhost:3000/og-image.png">
   <meta name="twitter:image:alt" content="PegaLink — download de vídeos pelo link em MP4 e MP3">
 
-  <link rel="preload" href="styles.css?v=20261125g" as="style">
-  <link rel="stylesheet" href="styles.css?v=20261125g">
+  <link rel="preload" href="styles.css?v=20261130b" as="style">
+  <link rel="stylesheet" href="styles.css?v=20261130b">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -159,6 +159,7 @@
                 name="url"
                 type="url"
                 inputmode="url"
+                enterkeyhint="go"
                 autocomplete="off"
                 spellcheck="false"
                 placeholder="Cole o link — a busca começa automaticamente"
@@ -184,6 +185,10 @@
           <div class="form-meta">
             <span id="platform-chip" class="platform-chip" hidden></span>
             <span id="form-error" class="form-error" role="alert" hidden></span>
+            <div id="search-progress" class="search-progress" hidden role="status" aria-live="polite" aria-atomic="true">
+              <span id="search-progress-text">Buscando vídeo…</span>
+              <div class="search-progress-track"><div id="search-progress-bar" class="search-progress-bar"></div></div>
+            </div>
           </div>
         </form>
 
@@ -217,11 +222,11 @@
 
         <div id="download-panel" class="download-panel" hidden>
           <div class="download-panel-top">
-            <span id="download-status">Preparando o arquivo…</span>
+            <span id="download-status" aria-live="polite">Preparando o arquivo…</span>
             <span id="download-percent"></span>
           </div>
-          <div class="progress-track"><div id="progress-bar" class="progress-bar"></div></div>
-          <p id="download-detail"></p>
+          <div id="progress-track" class="progress-track" role="progressbar" aria-label="Progresso do download" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progress-bar" class="progress-bar"></div></div>
+          <p id="download-detail" aria-live="polite"></p>
         </div>
       </div>
       <div class="ad-slot ad-result" data-ad-slot="result" hidden></div>
@@ -359,8 +364,8 @@
     </div>
   </footer>
 
-  <script src="ads-config.js?v=20261125g" defer></script>
-  <script src="ads.js?v=20261125g" defer></script>
-  <script src="app.js?v=20261125g" defer></script>
+  <script src="ads-config.js?v=20261130b" defer></script>
+  <script src="ads.js?v=20261130b" defer></script>
+  <script src="app.js?v=20261130b" defer></script>
 </body>
 </html>

@@ -451,18 +451,23 @@ app.use((error, _req, res, _next) => {
     return res.status(400).json({ error: 'JSON inválido na requisição.' });
   }
 
+  // Essas mensagens foram escritas para o visitante. Antes, um link errado ou
+  // um vídeo indisponível virava 500 genérico e o site parecia culpa do servidor.
+  if (error instanceof DownloadError || error instanceof ValidationError) {
+    return res.status(error.status || 400).json({ error: error.message });
+  }
+
   const status = error.status && error.status < 500 ? error.status : 500;
 
-  if (status === 500) {
+  if (status >= 500) {
     // Loga o detalhe apenas no servidor. A resposta pública nunca revela
     // mensagem de exceção, caminho de arquivo ou stack trace.
     console.error('[erro]', error);
   }
 
-  // Nenhum detalhe técnico sai daqui: apenas mensagens de validação
-  // controladas pelo servidor. Erros internos são logados acima.
+  // Nenhum detalhe técnico sai daqui: apenas mensagens controladas.
   return res.status(status).json({
-    error: status === 500
+    error: status >= 500
       ? 'Erro interno no servidor.'
       : (error.message || 'Não foi possível concluir a solicitação.')
   });
