@@ -356,67 +356,77 @@ app.post('/api/download', rateLimit, async (req, res) => {
   const disposition =
     `attachment; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(fileName)}`;
 
+  // Baixa o arquivo inteiro e só então envia. É o caminho obrigatório para
+  // formatos que precisam juntar vídeo + áudio separados: ao escrever em
+  // stdout o yt-dlp usa MPEG-TS e descarta a faixa de áudio, entregando um
+  // vídeo mudo. Em disco a mesclagem é feita corretamente pelo ffmpeg.
+  const sendBuffered = async () => {
+    result = await startDownload({
+      url,
+      platform,
+      option,
+      signal: controller.signal
+    });
+
+    if (res.destroyed || res.writableEnded) return;
+
+    res.set('Content-Type', result.mimeType);
+    res.set('Content-Length', String(result.size));
+    res.set('Content-Disposition', disposition);
+    res.set('Cache-Control', 'no-store');
+    res.set('X-Content-Type-Options', 'nosniff');
+    res.set('X-Transfer', 'buffered');
+
+    const stream = fs.createReadStream(result.filePath);
+    stream.on('error', () => {
+      if (!res.headersSent) res.status(500).json({ error: 'Falha ao enviar o arquivo.' });
+      else res.destroy();
+      cleanup();
+    });
+    stream.on('end', cleanup);
+    stream.pipe(res);
+    await new Promise((resolve, reject) => {
+      stream.on('end', resolve);
+      stream.on('error', reject);
+    });
+  };
+
   try {
-    try {
-      streamed = await createStream({
-        url,
-        platform,
-        option,
-        signal: controller.signal
-      });
-      const firstChunk = streamed.firstChunk;
+    if (option.streamable !== false) {
+      try {
+        streamed = await createStream({
+          url,
+          platform,
+          option,
+          signal: controller.signal
+        });
+        const firstChunk = streamed.firstChunk;
 
-      if (res.destroyed || res.writableEnded) return;
+        if (res.destroyed || res.writableEnded) return;
 
-      res.set('Content-Type', streamed.contentType);
-      res.set('Content-Disposition', disposition);
-      res.set('Cache-Control', 'no-store');
-      res.set('X-Content-Type-Options', 'nosniff');
-      res.set('X-Transfer', 'stream');
+        res.set('Content-Type', streamed.contentType);
+        res.set('Content-Disposition', disposition);
+        res.set('Cache-Control', 'no-store');
+        res.set('X-Content-Type-Options', 'nosniff');
+        res.set('X-Transfer', 'stream');
 
-      res.write(firstChunk);
-      streamed.stdout.pipe(res);
-      await streamed.done;
-      if (!res.writableEnded) res.end();
-      cleanup();
-    } catch (streamError) {
-      cleanup();
-      if (res.headersSent) {
-        res.destroy();
-        throw streamError;
-      }
-
-      // Caminho antigo como rede de segurança: baixa em arquivo temporário e
-      // tenta todos os fallbacks de formato antes de desistir.
-      result = await startDownload({
-        url,
-        platform,
-        option,
-        signal: controller.signal
-      });
-
-      if (res.destroyed || res.writableEnded) return;
-
-      res.set('Content-Type', result.mimeType);
-      res.set('Content-Length', String(result.size));
-      res.set('Content-Disposition', disposition);
-      res.set('Cache-Control', 'no-store');
-      res.set('X-Content-Type-Options', 'nosniff');
-      res.set('X-Transfer', 'buffered');
-
-      const stream = fs.createReadStream(result.filePath);
-      stream.on('error', () => {
-        if (!res.headersSent) res.status(500).json({ error: 'Falha ao enviar o arquivo.' });
-        else res.destroy();
+        res.write(firstChunk);
+        streamed.stdout.pipe(res);
+        await streamed.done;
+        if (!res.writableEnded) res.end();
         cleanup();
-      });
-      stream.on('end', cleanup);
-      stream.pipe(res);
-      await new Promise((resolve, reject) => {
-        stream.on('end', resolve);
-        stream.on('error', reject);
-      });
+        return;
+      } catch (streamError) {
+        cleanup();
+        if (res.headersSent) {
+          res.destroy();
+          throw streamError;
+        }
+        // Sem bytes enviados: cai para o download em arquivo logo abaixo.
+      }
     }
+
+    await sendBuffered();
   } catch (error) {
     cleanup();
     // O detalhe técnico fica só no log. A resposta pública traz apenas a

@@ -204,4 +204,24 @@ assert.deepEqual(resolveOption('best', 'tiktok').fallbacks, [], 'TikTok best nã
 assert.equal(resolveOption('best').fallbacks.includes('best'), false, 'YouTube/Instagram best não pode cair para best progressivo');
 assert.equal(resolveOption('resize-1080'), null, 'opções de recompressão não devem ser aceitas');
 
+// Formatos que precisam juntar vídeo + áudio separados NÃO podem usar o
+// streaming em stdout: o yt-dlp troca para MPEG-TS e descarta o áudio.
+assert.equal(yt[0].streamable, false, 'Melhor qualidade com áudio separado deve ser mesclada em disco');
+assert.equal(yt[1].streamable, false, '720p com áudio separado deve ser mesclado em disco');
+assert.equal(yt[2].streamable, false, '480p com áudio separado deve ser mesclado em disco');
+assert.equal(yt[3].streamable, true, 'MP3 pode continuar em streaming');
+assert.equal(short[0].streamable, false, 'Short também precisa mesclar o áudio');
+assert.equal(ig[0].streamable, false, 'Instagram DASH precisa mesclar o áudio');
+assert.equal(ig[1].streamable, false, 'Instagram 720p DASH precisa mesclar o áudio');
+assert.equal(ig[3].streamable, true, 'MP3 do Instagram pode continuar em streaming');
+assert.equal(tt[0].streamable, true, 'TikTok progressivo pode continuar em streaming');
+assert.equal(tt[1].streamable, true, 'TikTok 720p progressivo pode continuar em streaming');
+assert.equal(resolveOption('vid-135').streamable, false, 'ID vid- precisa mesclar antes de enviar');
+assert.equal(resolveOption('vida-135').streamable, true, 'ID vida- é progressivo e pode transmitir');
+assert.equal(resolveOption('top-137').streamable, false, 'ID top- precisa mesclar antes de enviar');
+assert.equal(resolveOption('topa-137').streamable, true, 'ID topa- é progressivo e pode transmitir');
+assert.equal(resolveOption('best').streamable, false, 'best genérico não pode ir pelo streaming');
+assert.equal(resolveOption('fast').streamable, false, 'fast antigo não pode ir pelo streaming');
+assert.equal(resolveOption('audio').streamable, true, 'MP3 fixo pode continuar em streaming');
+
 console.log('\nOK: TikTok tem Full HD, HD comprimido e MP3; YouTube/Instagram têm exatamente Melhor qualidade (superior, sem queda), HD 720p, SD 480p e MP3.');
