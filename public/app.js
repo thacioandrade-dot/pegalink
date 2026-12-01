@@ -178,7 +178,7 @@ function startSearchProgress() {
     const percent = Math.min(100, ((now - startedAt) / 5000) * 100);
     searchProgressBar.style.width = `${percent}%`;
     if (percent >= 100) {
-      searchProgressText.textContent = 'Ainda buscando…';
+      searchProgressText.textContent = 'Quase lá…';
       searchProgress.classList.add('is-waiting');
       searchProgressFrame = null;
       return;
@@ -207,22 +207,27 @@ function stopDownloadAnimation() {
   downloadAnimFrame = null;
 }
 
+// Enquanto o servidor prepara o arquivo (antes do primeiro byte) a barra fica
+// em modo indeterminado: anima sem mostrar um número travado.
 function startDownloadAnimation() {
   stopDownloadAnimation();
   downloadDisplay = 0;
-  downloadTarget = 12;
-  progressBar.classList.remove('is-indeterminate', 'is-error', 'is-done');
-  const tick = () => {
-    const diff = downloadTarget - downloadDisplay;
-    downloadDisplay += Math.abs(diff) > 0.2 ? diff * 0.14 : diff;
-    paintDownloadProgress(downloadDisplay);
-    if (Math.abs(downloadTarget - downloadDisplay) > 0.2) {
-      downloadAnimFrame = requestAnimationFrame(tick);
-    } else {
-      downloadAnimFrame = null;
-    }
-  };
-  downloadAnimFrame = requestAnimationFrame(tick);
+  downloadTarget = 0;
+  progressBar.classList.remove('is-error', 'is-done');
+  progressBar.classList.add('is-indeterminate');
+  progressBar.style.width = '';
+  downloadPercent.textContent = '';
+  progressTrack.removeAttribute('aria-valuenow');
+  progressTrack.setAttribute('aria-valuetext', 'Preparando o arquivo');
+}
+
+// O primeiro byte chegou: sai do modo indeterminado e volta ao progresso real.
+function beginDownloadProgress() {
+  progressTrack.removeAttribute('aria-valuetext');
+  progressBar.classList.remove('is-indeterminate');
+  downloadDisplay = 0;
+  downloadTarget = 0;
+  paintDownloadProgress(0);
 }
 
 function finishDownloadAnimation(success) {
@@ -340,7 +345,6 @@ async function startDownload(option, button) {
   downloadStatus.textContent = 'Preparando o arquivo…';
   downloadDetail.textContent = '';
   startDownloadAnimation();
-  paintDownloadProgress(0);
 
   try {
     const response = await fetch('/api/download', {
@@ -364,6 +368,7 @@ async function startDownload(option, button) {
     const mimeType = response.headers.get('Content-Type') || 'application/octet-stream';
     const fallbackName = `${currentVideo.title || 'video'}.${option.ext}`;
     const fileName = parseFileName(response.headers.get('Content-Disposition'), fallbackName);
+    beginDownloadProgress();
 
     if (!response.body) {
       const blob = await response.blob();
@@ -391,7 +396,7 @@ async function startDownload(option, button) {
         // Sem Content-Length: sobe devagar até 95% e deixa o último passo
         // para o momento em que o arquivo é salvo de verdade.
         const elapsed = performance.now() - startedAt;
-        setDownloadTarget(95 * (1 - Math.exp(-elapsed / 12_000)));
+        setDownloadTarget(6 + 89 * (1 - Math.exp(-elapsed / 12_000)));
         downloadDetail.textContent = formatBytes(received);
       }
     }
