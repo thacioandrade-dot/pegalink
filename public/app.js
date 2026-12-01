@@ -192,19 +192,38 @@ function startSearchProgress() {
 // arquivo realmente termina. Quando o servidor informa Content-Length, ela
 // segue o percentual real; quando não informa, usa uma estimativa visual.
 function paintDownloadProgress(value) {
-  const percent = Math.min(100, Math.max(0, Math.round(value)));
-  progressBar.style.width = `${percent}%`;
-  downloadPercent.textContent = `${percent}%`;
-  progressTrack.setAttribute('aria-valuenow', String(percent));
-}
-
-function setDownloadTarget(percent) {
-  downloadTarget = Math.max(downloadDisplay, Math.min(100, percent));
+  const percent = Math.min(100, Math.max(0, value));
+  progressBar.style.width = `${percent.toFixed(2)}%`;
+  downloadPercent.textContent = `${Math.round(percent)}%`;
+  progressTrack.setAttribute('aria-valuenow', String(Math.round(percent)));
 }
 
 function stopDownloadAnimation() {
   if (downloadAnimFrame) cancelAnimationFrame(downloadAnimFrame);
   downloadAnimFrame = null;
+}
+
+function animateDownloadProgress() {
+  if (downloadAnimFrame) return;
+  const tick = () => {
+    if (progressBar.classList.contains('is-indeterminate')) {
+      downloadAnimFrame = null;
+      return;
+    }
+    const gap = downloadTarget - downloadDisplay;
+    if (gap > 0.05) {
+      downloadDisplay += Math.max(0.08, gap * 0.12);
+      if (downloadDisplay > downloadTarget) downloadDisplay = downloadTarget;
+      paintDownloadProgress(downloadDisplay);
+    }
+    downloadAnimFrame = requestAnimationFrame(tick);
+  };
+  downloadAnimFrame = requestAnimationFrame(tick);
+}
+
+function setDownloadTarget(percent) {
+  downloadTarget = Math.max(downloadDisplay, Math.min(100, percent));
+  animateDownloadProgress();
 }
 
 // Enquanto o servidor prepara o arquivo (antes do primeiro byte) a barra fica
@@ -213,7 +232,7 @@ function startDownloadAnimation() {
   stopDownloadAnimation();
   downloadDisplay = 0;
   downloadTarget = 0;
-  progressBar.classList.remove('is-error', 'is-done');
+  progressBar.classList.remove('is-error', 'is-done', 'is-active');
   progressBar.classList.add('is-indeterminate');
   progressBar.style.width = '';
   downloadPercent.textContent = '';
@@ -225,9 +244,11 @@ function startDownloadAnimation() {
 function beginDownloadProgress() {
   progressTrack.removeAttribute('aria-valuetext');
   progressBar.classList.remove('is-indeterminate');
+  progressBar.classList.add('is-active');
   downloadDisplay = 0;
   downloadTarget = 0;
   paintDownloadProgress(0);
+  animateDownloadProgress();
 }
 
 function finishDownloadAnimation(success) {
@@ -235,7 +256,7 @@ function finishDownloadAnimation(success) {
   downloadDisplay = 100;
   downloadTarget = 100;
   paintDownloadProgress(100);
-  progressBar.classList.remove('is-indeterminate', 'is-error', 'is-done');
+  progressBar.classList.remove('is-indeterminate', 'is-active', 'is-error', 'is-done');
   progressBar.classList.add(success ? 'is-done' : 'is-error');
 }
 

@@ -209,11 +209,23 @@ h1 { font-size: clamp(2.3rem, 6vw, 4.1rem); margin: 24px 0 18px; font-weight: 80
 .download-panel-top { display: flex; justify-content: space-between; gap: 12px; font-size: 0.85rem; font-weight: 600; }
 #download-percent { color: var(--teal); }
 .progress-track { height: 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; margin-top: 12px; }
-.progress-bar { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, var(--violet), var(--teal)); transition: width 0.2s ease; }
+.progress-bar { position: relative; height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, var(--violet), var(--teal)); overflow: hidden; }
+.progress-bar.is-active::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 0%, rgba(255, 255, 255, 0) 25%, rgba(255, 255, 255, 0.28) 45%, rgba(255, 255, 255, 0) 65%, transparent 100%);
+  background-size: 220% 100%;
+  animation: progress-shimmer 1.4s linear infinite;
+  pointer-events: none;
+}
 .progress-bar.is-indeterminate { width: 35%; animation: slide 1.1s ease-in-out infinite; }
+.progress-bar.is-indeterminate::after { display: none; }
 .progress-bar.is-done { background: linear-gradient(90deg, var(--teal), #8af3df); animation: none; }
+.progress-bar.is-done::after, .progress-bar.is-error::after { display: none; }
 .progress-bar.is-error { background: var(--danger); animation: none; }
 @keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
+@keyframes progress-shimmer { from { background-position: 220% 0; } to { background-position: -20% 0; } }
 #download-detail { margin: 9px 0 0; font-size: 0.75rem; color: var(--muted); }
 
 .section { max-width: 1120px; margin: 0 auto; padding: 76px 24px; }
