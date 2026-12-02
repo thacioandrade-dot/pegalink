@@ -142,3 +142,11 @@ O servidor não espera mais o arquivo inteiro terminar em disco antes de respond
 - **Rótulos preservados**: TikTok **Full HD 1080p**, **HD 720p**, **Áudio MP3** (**Melhor qualidade** só quando não há 1080/720 real). **MP3** segue separado em CBR 256 kb/s com áudio completo. `size` estimado inclui o áudio separado.
 - **Nota honesta**: a qualidade Full HD do TikTok é **H.265/HEVC**; abre em VLC/players modernos (Windows pode precisar da extensão HEVC); vídeo não recomprimido. Não estamos reencodando para H.264.
 - `verify-quality.js` ganhou caso TikTok "versão full" (1080p HEVC sem som + áudio): união, `mergeAudioAac`, espelhos com `+bestaudio`, fallback progressivo, 720p unido. Validado ponta a ponta por `/api/info` + `/api/download`: 1080x1920 + AAC, buffered com `Content-Length`.
+
+**"Juntar áudio + vídeo na maior qualidade" (full-merge) - ação extra (02/12/2026):**
+
+- **O que foi criado**: um botão extra no site, **fora da lista de formatos**, que **não substitui nem renomeia** os rótulos exatos (TikTok Full HD 1080p/HD 720p/Áudio MP3; YouTube/Instagram Melhor qualidade/HD 720p/SD 480p/Áudio MP3). Serve para quando não há (ou não se quer) um botão de maior qualidade já progressivo: **força o melhor vídeo + melhor áudio separados, UNE num único MP4 em disco, na maior qualidade disponível**, mesmo tendo a opção.
+- **Servidor**: novo ID fixo `full-merge` (`FIXED_SELECTORS`). Selector `bestvideo+bestaudio` + fallbacks (YouTube/Instagram `bestvideo+bestaudio/bestvideo[ext=mp4][vcodec^=avc]+bestaudio[ext=m4a]`; TikTok `bestvideo[format_note!*='watermark']+bestaudio` + `TIKTOK_BEST_SELECTOR`). `streamable=false`, `mergeOutputFormat=mp4`, `mergeAudioAac=true` (áudio→AAC 192k; **vídeo não recomprimido**), `X-Transfer: buffered` com `Content-Length`. MP3 inalterado.
+- **Interface**: botão `#full-merge-btn` ("Juntar áudio + vídeo na maior qualidade") aparece ao mostrar um resultado; reusa a barra suave + **`|` + tamanho em MB**; desabilita durante o download.
+- Validado **ponta a ponta** no site e em produção: TikTok 1080x1920 HEVC + AAC, ~30,8 MB, buffered, barra até 100%. `verify-quality.js` continua aprovado; sem alteração de DNS, domínio, Adsterra ou anúncios. Cache-bust `v=20261202a` (a CF pode servir a versão antiga por ~2h sem purge).
+
