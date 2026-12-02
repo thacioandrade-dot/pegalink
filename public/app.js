@@ -27,6 +27,20 @@
   }
 })();
 
+// Acessibilidade: iframes injetados por terceiros (ex.: anúncios) podem vir sem
+// `title`. Acrescenta um título genérico sem alterar nem desativar a publicidade.
+(function addIframeTitles() {
+  const fix = () => {
+    document.querySelectorAll('iframe:not([title])').forEach((frame) => {
+      frame.setAttribute('title', 'Conteúdo incorporado');
+    });
+  };
+  fix();
+  if ('MutationObserver' in window) {
+    new MutationObserver(fix).observe(document.documentElement, { childList: true, subtree: true });
+  }
+})();
+
 const form = document.getElementById('url-form');
 const input = document.getElementById('video-url');
 const pasteBtn = document.getElementById('paste-btn');
