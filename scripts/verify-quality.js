@@ -252,23 +252,52 @@ assert.equal(resolveOption('best').streamable, false, 'best genérico não pode 
 assert.equal(resolveOption('fast').streamable, false, 'fast antigo não pode ir pelo streaming');
 assert.equal(resolveOption('audio').streamable, true, 'MP3 fixo pode continuar em streaming');
 
-// TikTok sem 720p real: o botão principal precisa continuar existindo, com o
-// nome "Melhor qualidade" em vez de parecer que só há uma versão SD.
+// TikTok sem 1080p nem 720p real: o botão principal precisa continuar
+// existindo, com o nome "Melhor qualidade" em vez de parecer que só há SD.
 const tiktokLow = {
   id: 'tt-low',
   title: 'Teste TikTok 576p',
   duration: 206,
   formats: [
     { format_id: 'h264_540p_414333-0', vcodec: 'h264', acodec: 'aac', width: 576, height: 1024, tbr: 414, filesize: 10672564, url: 'https://cdn/a' },
-    { format_id: 'bytevc1_1080p_1877629-0', vcodec: 'h265', acodec: 'none', width: 1080, height: 1920, tbr: 1877, filesize: 26972107, url: 'https://cdn/b' },
     { format_id: 'audio', vcodec: 'none', acodec: 'mp3', url: 'https://cdn/c' }
   ]
 };
 const ttLow = buildFormatOptions(tiktokLow, 'tiktok');
-assert.deepEqual(labels(ttLow), ['Melhor qualidade', 'Áudio MP3'], 'TikTok sem 720p mantém Melhor qualidade + MP3');
+assert.deepEqual(labels(ttLow), ['Melhor qualidade', 'Áudio MP3'], 'TikTok sem 720p/1080p mantém Melhor qualidade + MP3');
 assert.equal(ttLow[0].selector, 'h264_540p_414333-0', 'TikTok usa o melhor arquivo progressivo (com áudio)');
+assert.equal(ttLow[0].streamable, true, 'progressivo pode transmitir direto');
+assert.equal(ttLow[0].mergeAudioAac, false, 'progressivo não precisa unir áudio');
 assert.equal(ttLow[0].size, 10672564, 'tamanho estimado do botão principal');
 assert.ok(ttLow[0].detail.includes('576×1024'), 'detalhe mostra a resolução real');
+
+// TikTok "versão full": 1080p/720p só em H.265 sem som + faixa de áudio
+// separada. O site deve UNIR vídeo + áudio e entregar a qualidade máxima.
+const tiktokFull = {
+  id: 'tt-full',
+  title: 'Teste TikTok 1080p sem som + áudio',
+  duration: 206,
+  formats: [
+    { format_id: 'h264_540p_414333-0', vcodec: 'h264', acodec: 'aac', width: 576, height: 1024, tbr: 414, filesize: 10672564, url: 'https://cdn/a' },
+    { format_id: 'bytevc1_720p_832585-0', vcodec: 'h265', acodec: 'none', width: 720, height: 1280, tbr: 832, filesize: 14821987, url: 'https://cdn/b' },
+    { format_id: 'bytevc1_1080p_1877629-0', vcodec: 'h265', acodec: 'none', width: 1080, height: 1920, tbr: 1877, filesize: 26972107, url: 'https://cdn/c' },
+    { format_id: 'bytevc1_1080p_1877629-1', vcodec: 'h265', acodec: 'none', width: 1080, height: 1920, tbr: 1877, filesize: 26972107, url: 'https://cdn/d' },
+    { format_id: 'audio', vcodec: 'none', acodec: 'mp3', url: 'https://cdn/e' }
+  ]
+};
+const ttFull = buildFormatOptions(tiktokFull, 'tiktok');
+assert.deepEqual(labels(ttFull), ['Full HD 1080p', 'HD 720p', 'Áudio MP3'], 'TikTok full mantém Full HD + HD + MP3');
+assert.equal(ttFull[0].label, 'Full HD 1080p');
+assert.equal(ttFull[0].selector, 'bytevc1_1080p_1877629-0+bestaudio', '1080p sem som pede o áudio separado');
+assert.equal(ttFull[0].streamable, false, 'vídeo + áudio separado é mesclado em disco');
+assert.equal(ttFull[0].mergeAudioAac, true, 'áudio é convertido para AAC ao unir');
+assert.ok(ttFull[0].detail.includes('vídeo + áudio unidos'), 'detalhe informa que vídeo + áudio são unidos');
+assert.ok(ttFull[0].fallbacks.includes('bytevc1_1080p_1877629-1+bestaudio'), 'espelho pedido de novo com áudio');
+assert.ok(ttFull[0].fallbacks.includes('h264_540p_414333-0'), 'cai para progressivo se juntar o áudio falhar');
+assert.equal(ttFull[1].label, 'HD 720p');
+assert.equal(ttFull[1].selector, 'bytevc1_720p_832585-0+bestaudio', '720p H.265 sem som pede áudio separado');
+assert.equal(ttFull[1].streamable, false);
+assert.equal(ttFull[1].mergeAudioAac, true);
 
 assert.ok(trap[0].size > 0, 'tamanho estimado mesmo quando o 720p é maior que o 1080p');
 
