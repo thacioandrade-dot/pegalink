@@ -252,4 +252,24 @@ assert.equal(resolveOption('best').streamable, false, 'best genérico não pode 
 assert.equal(resolveOption('fast').streamable, false, 'fast antigo não pode ir pelo streaming');
 assert.equal(resolveOption('audio').streamable, true, 'MP3 fixo pode continuar em streaming');
 
+// TikTok sem 720p real: o botão principal precisa continuar existindo, com o
+// nome "Melhor qualidade" em vez de parecer que só há uma versão SD.
+const tiktokLow = {
+  id: 'tt-low',
+  title: 'Teste TikTok 576p',
+  duration: 206,
+  formats: [
+    { format_id: 'h264_540p_414333-0', vcodec: 'h264', acodec: 'aac', width: 576, height: 1024, tbr: 414, filesize: 10672564, url: 'https://cdn/a' },
+    { format_id: 'bytevc1_1080p_1877629-0', vcodec: 'h265', acodec: 'none', width: 1080, height: 1920, tbr: 1877, filesize: 26972107, url: 'https://cdn/b' },
+    { format_id: 'audio', vcodec: 'none', acodec: 'mp3', url: 'https://cdn/c' }
+  ]
+};
+const ttLow = buildFormatOptions(tiktokLow, 'tiktok');
+assert.deepEqual(labels(ttLow), ['Melhor qualidade', 'Áudio MP3'], 'TikTok sem 720p mantém Melhor qualidade + MP3');
+assert.equal(ttLow[0].selector, 'h264_540p_414333-0', 'TikTok usa o melhor arquivo progressivo (com áudio)');
+assert.equal(ttLow[0].size, 10672564, 'tamanho estimado do botão principal');
+assert.ok(ttLow[0].detail.includes('576×1024'), 'detalhe mostra a resolução real');
+
+assert.ok(trap[0].size > 0, 'tamanho estimado mesmo quando o 720p é maior que o 1080p');
+
 console.log('\nOK: TikTok tem Full HD, HD comprimido e MP3; YouTube/Instagram têm exatamente Melhor qualidade (superior, sem queda), HD 720p, SD 480p e MP3.');

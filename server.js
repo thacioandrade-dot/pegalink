@@ -350,6 +350,14 @@ app.post('/api/download', rateLimit, async (req, res) => {
     cleanup();
   });
 
+  // Download cancelado pelo navegador quebra o socket e emite EPIPE. Sem este
+  // listener o erro sobe sem tratamento e derruba o processo inteiro, tirando
+  // o site do ar para todos.
+  res.on('error', () => {
+    if (!res.writableEnded) controller.abort();
+    cleanup();
+  });
+
   const baseName = sanitizeFilename(body.name, `${platform}_video`);
   const fileName = `${baseName}.${option.ext}`;
   const asciiName = fileName.replace(/[^\x20-\x7E]/g, '_');
@@ -411,6 +419,10 @@ app.post('/api/download', rateLimit, async (req, res) => {
         res.set('X-Transfer', 'stream');
 
         res.write(firstChunk);
+        streamed.stdout.on('error', () => {
+          if (!res.writableEnded) res.destroy();
+          cleanup();
+        });
         streamed.stdout.pipe(res);
         await streamed.done;
         if (!res.writableEnded) res.end();

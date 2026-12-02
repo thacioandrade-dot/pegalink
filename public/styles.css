@@ -207,7 +207,10 @@ h1 { font-size: clamp(2.3rem, 6vw, 4.1rem); margin: 24px 0 18px; font-weight: 80
 
 .download-panel { margin-top: 20px; padding: 16px; border-radius: 13px; background: rgba(8, 12, 24, 0.6); border: 1px solid var(--border); }
 .download-panel-top { display: flex; justify-content: space-between; gap: 12px; font-size: 0.85rem; font-weight: 600; }
+.download-metrics { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 #download-percent { color: var(--teal); }
+.download-sep { color: var(--muted); font-weight: 400; }
+.download-total { color: var(--muted); font-weight: 500; }
 .progress-track { height: 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; margin-top: 12px; }
 .progress-bar { position: relative; height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, var(--violet), var(--teal)); overflow: hidden; }
 .progress-bar.is-active::after {

@@ -46,6 +46,8 @@ const newSearchBtn = document.getElementById('new-search');
 const panel = document.getElementById('download-panel');
 const downloadStatus = document.getElementById('download-status');
 const downloadPercent = document.getElementById('download-percent');
+const downloadSep = document.getElementById('download-sep');
+const downloadTotal = document.getElementById('download-total');
 const progressBar = document.getElementById('progress-bar');
 const progressTrack = document.getElementById('progress-track');
 const downloadDetail = document.getElementById('download-detail');
@@ -196,6 +198,29 @@ function paintDownloadProgress(value) {
   progressBar.style.width = `${percent.toFixed(2)}%`;
   downloadPercent.textContent = `${Math.round(percent)}%`;
   progressTrack.setAttribute('aria-valuenow', String(Math.round(percent)));
+  updateDownloadSeparator();
+}
+
+// Mostra o tamanho máximo do arquivo ao lado do percentual, separado por "|".
+// Enquanto o servidor não informa o tamanho exato (streaming), usa a estimativa
+// do formato com "~" na frente.
+function formatMegabytes(bytes) {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '';
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function setDownloadTotal(bytes, approximate) {
+  const label = formatMegabytes(bytes);
+  const text = label ? `${approximate ? '~' : ''}${label}` : '';
+  downloadTotal.textContent = text;
+  downloadTotal.hidden = !text;
+  updateDownloadSeparator();
+}
+
+// O "|" só aparece quando há percentual E tamanho, para não começar a linha
+// com um separador solto durante a preparação.
+function updateDownloadSeparator() {
+  downloadSep.hidden = !(downloadPercent.textContent && downloadTotal.textContent);
 }
 
 function stopDownloadAnimation() {
@@ -236,6 +261,7 @@ function startDownloadAnimation() {
   progressBar.classList.add('is-indeterminate');
   progressBar.style.width = '';
   downloadPercent.textContent = '';
+  setDownloadTotal(0, false);
   progressTrack.removeAttribute('aria-valuenow');
   progressTrack.setAttribute('aria-valuetext', 'Preparando o arquivo');
 }
@@ -366,6 +392,7 @@ async function startDownload(option, button) {
   downloadStatus.textContent = 'Preparando o arquivo…';
   downloadDetail.textContent = '';
   startDownloadAnimation();
+  if (option.size) setDownloadTotal(option.size, true);
 
   try {
     const response = await fetch('/api/download', {
@@ -390,10 +417,12 @@ async function startDownload(option, button) {
     const fallbackName = `${currentVideo.title || 'video'}.${option.ext}`;
     const fileName = parseFileName(response.headers.get('Content-Disposition'), fallbackName);
     beginDownloadProgress();
+    if (total > 0) setDownloadTotal(total, false);
 
     if (!response.body) {
       const blob = await response.blob();
       saveBlob(blob, fileName);
+      setDownloadTotal(blob.size, false);
       finishSuccess(total || blob.size);
       return;
     }
@@ -423,6 +452,7 @@ async function startDownload(option, button) {
     }
 
     saveBlob(new Blob(chunks, { type: mimeType }), fileName);
+    if (!total && received) setDownloadTotal(received, false);
     finishSuccess(received);
   } catch (error) {
     downloadStatus.textContent = 'Não foi possível baixar';
