@@ -51,7 +51,6 @@ const downloadTotal = document.getElementById('download-total');
 const progressBar = document.getElementById('progress-bar');
 const progressTrack = document.getElementById('progress-track');
 const downloadDetail = document.getElementById('download-detail');
-const fullMergeBtn = document.getElementById('full-merge-btn');
 
 const searchProgress = document.getElementById('search-progress');
 const searchProgressBar = document.getElementById('search-progress-bar');
@@ -368,7 +367,6 @@ function renderResult(video) {
 
   panel.hidden = true;
   resultSection.hidden = false;
-  if (fullMergeBtn) fullMergeBtn.hidden = false;
 }
 
 function resetResult() {
@@ -376,22 +374,6 @@ function resetResult() {
   resultSection.hidden = true;
   formatsGrid.replaceChildren();
   panel.hidden = true;
-  if (fullMergeBtn) fullMergeBtn.hidden = true;
-}
-
-if (fullMergeBtn) {
-  fullMergeBtn.addEventListener('click', () => {
-    const bestVideo = currentVideo && currentVideo.formats
-      ? currentVideo.formats.find((item) => item.kind === 'video')
-      : null;
-    startDownload({
-      id: 'full-merge',
-      label: 'Juntar áudio + vídeo (maior qualidade)',
-      ext: 'mp4',
-      kind: 'video',
-      size: bestVideo && bestVideo.size ? bestVideo.size : 0
-    }, fullMergeBtn);
-  });
 }
 
 function setBusy(busy, activeButton) {
@@ -400,7 +382,6 @@ function setBusy(busy, activeButton) {
     button.classList.toggle('is-downloading', busy && button === activeButton);
     button.setAttribute('aria-busy', String(busy && button === activeButton));
   }
-  if (fullMergeBtn) fullMergeBtn.disabled = busy && activeButton !== fullMergeBtn;
 }
 
 async function startDownload(option, button) {
