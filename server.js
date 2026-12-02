@@ -45,6 +45,7 @@ const infoCache = new Map();
 app.disable('x-powered-by');
 app.use((req, res, next) => {
   res.set('X-Content-Type-Options', 'nosniff');
+  res.set('Content-Language', 'pt-BR');
   res.set('X-Frame-Options', 'SAMEORIGIN');
   // Envia apenas a origem (pegalink.xyz) aos anúncios: nunca a URL completa
   // nem qualquer dado da conta do proprietário.
