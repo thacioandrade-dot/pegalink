@@ -158,6 +158,34 @@ assert.equal(ig[0].selector, 'video_1080p+bestaudio');
 assert.equal(ig[1].selector, 'video_720p+bestaudio');
 assert.equal(ig[2].selector, 'video_480p+bestaudio');
 
+// Quando o Instagram não expõe 720p nem 480p, ainda deve existir um botão
+// alternativo com a maior resolução real abaixo da Melhor qualidade.
+const instagramSem720 = {
+  id: 'ig-2',
+  title: 'Teste Instagram sem 720p',
+  formats: [
+    { format_id: 'video_360p', vcodec: 'h264', width: 360, height: 640 },
+    { format_id: 'video_540p', vcodec: 'h264', width: 540, height: 960 },
+    { format_id: 'video_1080p', vcodec: 'h264', width: 1080, height: 1920 }
+  ]
+};
+const igAlt = checkPlatform('instagram-sem-720', instagramSem720, ['Melhor qualidade', 'SD 540p', 'Áudio MP3']);
+assert.deepEqual(labels(igAlt), ['Melhor qualidade', 'SD 540p', 'Áudio MP3'], 'sem 720p/480p, o alternativo usa a próxima resolução real');
+assert.equal(igAlt[1].selector, 'video_540p+bestaudio');
+assert.ok(igAlt[1].detail.includes('Alternativa menor'));
+
+const instagramSo360 = {
+  id: 'ig-3',
+  title: 'Teste Instagram 1080p e 360p',
+  formats: [
+    { format_id: 'video_360p', vcodec: 'h264', width: 360, height: 640 },
+    { format_id: 'video_1080p', vcodec: 'h264', width: 1080, height: 1920 }
+  ]
+};
+const ig360 = buildFormatOptions(instagramSo360, 'instagram');
+assert.deepEqual(labels(ig360), ['Melhor qualidade', 'SD 360p', 'Áudio MP3']);
+assert.equal(ig360[1].selector, 'video_360p+bestaudio');
+
 const trap = checkPlatform('youtube-bitrate', youtubeBitrateTrap, [
   'Melhor qualidade',
   'HD 720p',
