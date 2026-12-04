@@ -141,6 +141,7 @@ assert.equal(ttBest.detail.includes('sem recompressão'), true, 'O detalhe deve 
 assert.equal(tt[1].id, 'fmt-h264_720p_1', 'HD 720p deve usar o arquivo comprimido real');
 assert.equal(tt[1].detail.includes('comprimida'), true, 'HD deve ser descrito como alta qualidade comprimida');
 assert.equal(tt[2].id, 'audio', 'MP3 deve estar sempre presente');
+assert.equal(tt[0].notice, null, 'TikTok com progresso H.264 não deve levar aviso de codec');
 
 const ttSingle = checkPlatform('tiktok', tiktokSingle, ['Full HD 1080p', 'Áudio MP3']);
 assert.deepEqual(labels(ttSingle), ['Full HD 1080p', 'Áudio MP3'], 'sem HD comprimido real, não anunciar HD 720p');
@@ -151,6 +152,9 @@ assert.equal(ttMirrors[0].id, 'orig-bytevc1_1080p_808907-0');
 assert.equal(ttMirrors[0].selector, 'bytevc1_1080p_808907-0');
 assert.deepEqual(ttMirrors[0].fallbacks, ['bytevc1_1080p_808907-1', 'bytevc1_1080p_808907-2'], 'espelhos só como fallback da mesma qualidade');
 assert.equal(ttMirrors[1].id, 'fmt-h264_720p_504085-0');
+assert.ok(ttMirrors[0].notice, 'TikTok Full HD em H.265 deve levar aviso de codec');
+assert.ok(ttMirrors[0].notice.includes('VLC'), 'O aviso deve indicar VLC ou player com suporte a HEVC');
+assert.equal(ttMirrors[1].notice, null, 'TikTok HD 720p em H.264 não deve levar aviso');
 
 const ig = checkPlatform('instagram', instagram, ['Melhor qualidade', 'HD 720p', 'SD 480p', 'Áudio MP3']);
 assert.deepEqual(labels(ig), ['Melhor qualidade', 'HD 720p', 'SD 480p', 'Áudio MP3'], 'Instagram deve ter exatamente 4 botões');
@@ -294,6 +298,8 @@ assert.equal(ttFull[0].mergeAudioAac, true, 'áudio é convertido para AAC ao un
 assert.ok(ttFull[0].detail.includes('vídeo + áudio unidos'), 'detalhe informa que vídeo + áudio são unidos');
 assert.ok(ttFull[0].fallbacks.includes('bytevc1_1080p_1877629-1+bestaudio'), 'espelho pedido de novo com áudio');
 assert.ok(ttFull[0].fallbacks.includes('h264_540p_414333-0'), 'cai para progressivo se juntar o áudio falhar');
+assert.ok(ttFull[0].notice, 'TikTok Full HD em H.265 deve avisar que o player pode não abrir');
+assert.ok(ttFull[1].notice, 'TikTok HD 720p em H.265 também deve avisar que o player pode não abrir');
 assert.equal(ttFull[1].label, 'HD 720p');
 assert.equal(ttFull[1].selector, 'bytevc1_720p_832585-0+bestaudio', '720p H.265 sem som pede áudio separado');
 assert.equal(ttFull[1].streamable, false);

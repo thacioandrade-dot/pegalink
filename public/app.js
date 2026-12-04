@@ -65,6 +65,7 @@ const downloadTotal = document.getElementById('download-total');
 const progressBar = document.getElementById('progress-bar');
 const progressTrack = document.getElementById('progress-track');
 const downloadDetail = document.getElementById('download-detail');
+const resultNotice = document.getElementById('result-notice');
 
 const searchProgress = document.getElementById('search-progress');
 const searchProgressBar = document.getElementById('search-progress-bar');
@@ -388,6 +389,10 @@ function resetResult() {
   resultSection.hidden = true;
   formatsGrid.replaceChildren();
   panel.hidden = true;
+  if (resultNotice) {
+    resultNotice.hidden = true;
+    resultNotice.textContent = '';
+  }
 }
 
 function setBusy(busy, activeButton) {
@@ -407,6 +412,17 @@ async function startDownload(option, button) {
   downloadDetail.textContent = '';
   startDownloadAnimation();
   if (option.size) setDownloadTotal(option.size, true);
+
+  // Vídeos que vieram de TikTok em alta qualidade (H.265/HEVC) podem não abrir
+  // no player do visitante: avisamos na hora do clique, explicando o problema e
+  // a alternativa (VLC / player com HEVC ou MP3).
+  if (option.kind === 'video' && option.notice) {
+    resultNotice.textContent = option.notice;
+    resultNotice.hidden = false;
+  } else if (resultNotice) {
+    resultNotice.hidden = true;
+    resultNotice.textContent = '';
+  }
 
   try {
     const response = await fetch('/api/download', {
