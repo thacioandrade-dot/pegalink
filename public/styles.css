@@ -375,3 +375,5 @@ a.feature-card:hover { border-color: var(--violet); transform: translateY(-2px);
 .share-feedback{font-size:13px;color:#9ae6b4;min-height:1.2em}
 .result-head-actions{display:flex;align-items:center;gap:10px;margin-left:auto;flex-wrap:wrap}
 @media (max-width: 700px){.result-head-actions{margin-left:0;width:100%}}
+
+.section-note{margin-top:18px;color:#b8c3da;font-size:14px;line-height:1.7}.section-note a{color:#d7def0;text-decoration:underline;text-underline-offset:3px}
