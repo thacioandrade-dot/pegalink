@@ -363,3 +363,15 @@ a.feature-card:hover { border-color: var(--violet); transform: translateY(-2px);
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+
+/* Share */
+.share-row{display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}
+.share-btn{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#e8ecf7;font:inherit;font-size:14px;cursor:pointer;transition:background .2s,border-color .2s,transform .1s}
+.share-btn:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.28)}
+.share-btn:active{transform:translateY(1px)}
+.share-btn svg{width:16px;height:16px;flex:0 0 16px}
+.share-btn-small{padding:8px 12px;font-size:13px}
+.share-feedback{font-size:13px;color:#9ae6b4;min-height:1.2em}
+.result-head-actions{display:flex;align-items:center;gap:10px;margin-left:auto;flex-wrap:wrap}
+@media (max-width: 700px){.result-head-actions{margin-left:0;width:100%}}

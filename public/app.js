@@ -382,11 +382,15 @@ function renderResult(video) {
 
   panel.hidden = true;
   resultSection.hidden = false;
+  const shareResultBtn = document.getElementById('share-result-btn');
+  if (shareResultBtn) shareResultBtn.hidden = !currentVideo;
 }
 
 function resetResult() {
   currentVideo = null;
   resultSection.hidden = true;
+  const shareResultBtn2 = document.getElementById('share-result-btn');
+  if (shareResultBtn2) shareResultBtn2.hidden = true;
   formatsGrid.replaceChildren();
   panel.hidden = true;
   if (resultNotice) {
@@ -606,3 +610,58 @@ newSearchBtn.addEventListener('click', () => {
   window.scrollTo({ top: 0, behavior: 'smooth' });
   input.focus();
 });
+
+
+(function setupShare() {
+  const siteBtn = document.getElementById('share-site-btn');
+  const siteFeedback = document.getElementById('share-site-feedback');
+  const resultBtn = document.getElementById('share-result-btn');
+
+  async function share(payload, feedbackEl) {
+    const text = payload.text || '';
+    const url = payload.url || window.location.href;
+    const title = payload.title || 'PegaLink';
+    try {
+      if (navigator.share) {
+        await navigator.share({ title, text, url });
+        if (feedbackEl) { feedbackEl.textContent = 'Compartilhado!'; setTimeout(() => { feedbackEl.textContent = ''; }, 2000); }
+        return;
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      if (feedbackEl) { feedbackEl.textContent = 'Link copiado!'; setTimeout(() => { feedbackEl.textContent = ''; }, 2000); }
+    } catch (_) {
+      if (feedbackEl) { feedbackEl.textContent = url; }
+    }
+  }
+
+  if (siteBtn) {
+    siteBtn.addEventListener('click', () => {
+      share({
+        title: 'PegaLink',
+        text: 'Baixe vídeos do YouTube, TikTok e Instagram pelo link, em MP4 ou MP3.',
+        url: window.location.origin + '/'
+      }, siteFeedback);
+    });
+  }
+
+  if (resultBtn) {
+    resultBtn.addEventListener('click', () => {
+      const v = (typeof currentVideo !== 'undefined' && currentVideo) ? currentVideo : null;
+      const pageUrl = window.location.origin + '/';
+      const feedbackEl = siteFeedback;
+      const original = resultBtn.innerHTML;
+      const done = (msg) => { resultBtn.textContent = msg; setTimeout(() => { resultBtn.innerHTML = original; }, 2000); };
+      if (v && v.webpage_url) {
+        share({ title: (v.title ? v.title + ' - PegaLink' : 'PegaLink'), text: 'Baixe pelo PegaLink: ' + v.webpage_url, url: pageUrl }, { set textContent(v){ done(v); }, get textContent(){return '';} });
+      } else if (v && v.url) {
+        share({ title: (v.title ? v.title + ' - PegaLink' : 'PegaLink'), text: 'Baixe pelo PegaLink', url: pageUrl }, { set textContent(v){ done(v); }, get textContent(){return '';} });
+      } else {
+        share({ title: 'PegaLink', text: 'Baixe vídeos pelo link.', url: pageUrl }, { set textContent(v){ done(v); }, get textContent(){return '';} });
+      }
+    });
+  }
+})();

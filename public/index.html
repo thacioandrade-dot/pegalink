@@ -44,8 +44,8 @@
   <meta name="twitter:image" id="twitter-image" content="http://localhost:3000/og-image.png">
   <meta name="twitter:image:alt" content="PegaLink — download de vídeos pelo link em MP4 e MP3">
 
-  <link rel="preload" href="styles.css?v=20261202a" as="style">
-  <link rel="stylesheet" href="styles.css?v=20261202a">
+  <link rel="preload" href="styles.css?v=20261207a" as="style">
+  <link rel="stylesheet" href="styles.css?v=20261207a">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -198,6 +198,14 @@
           <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12l4 4L19 6"/></svg> Sem cadastro</span>
           <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12l4 4L19 6"/></svg> MP4 e MP3</span>
         </div>
+
+        <div class="share-row">
+          <button type="button" id="share-site-btn" class="share-btn" aria-label="Compartilhar o PegaLink">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M12 16V4m0 0 4 4m-4-4-4 4"/></svg>
+            Compartilhar o PegaLink
+          </button>
+          <span id="share-site-feedback" class="share-feedback" aria-live="polite"></span>
+        </div>
       </div>
     </section>
 
@@ -212,7 +220,13 @@
             <h2 id="result-title">—</h2>
             <p id="result-meta"></p>
           </div>
-          <button type="button" id="new-search" class="ghost-btn">Nova busca</button>
+          <div class="result-head-actions">
+            <button type="button" id="share-result-btn" class="share-btn share-btn-small" aria-label="Compartilhar este vídeo" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M12 16V4m0 0 4 4m-4-4-4 4"/></svg>
+              Compartilhar
+            </button>
+            <button type="button" id="new-search" class="ghost-btn">Nova busca</button>
+          </div>
         </div>
 
         <p id="result-notice" class="result-notice" hidden></p>
@@ -378,8 +392,8 @@
     </div>
   </footer>
 
-  <script src="ads-config.js?v=20261202a" defer></script>
-  <script src="ads.js?v=20261202a" defer></script>
-  <script src="app.js?v=20261202a" defer></script>
+  <script src="ads-config.js?v=20261207a" defer></script>
+  <script src="ads.js?v=20261207a" defer></script>
+  <script src="app.js?v=20261207a" defer></script>
 </body>
 </html>
