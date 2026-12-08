@@ -130,6 +130,11 @@ setInterval(() => {
   }
 }, 5 * 60_000).unref();
 
+app.use('/api', (_req, res, next) => {
+  res.set('X-Robots-Tag', 'noindex, nofollow');
+  next();
+});
+
 app.get('/api/health', (_req, res) => {
   res.set('Cache-Control', 'no-store');
   res.json({
@@ -211,6 +216,9 @@ app.get('/sitemap.xml', (req, res) => {
 });
 
 for (const page of getPages()) {
+  app.get(`/${page.slug}/`, (req, res) => {
+    res.redirect(301, `${siteBase(req)}/${page.slug}`);
+  });
   app.get(`/${page.slug}`, (req, res) => {
     setPublicCache(res);
     res.send(renderPage(page, siteBase(req)));
