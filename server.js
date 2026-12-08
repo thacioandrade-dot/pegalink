@@ -216,10 +216,10 @@ app.get('/sitemap.xml', (req, res) => {
 });
 
 for (const page of getPages()) {
-  app.get(`/${page.slug}/`, (req, res) => {
-    res.redirect(301, `${siteBase(req)}/${page.slug}`);
-  });
-  app.get(`/${page.slug}`, (req, res) => {
+  app.get([`/${page.slug}`, `/${page.slug}/`], (req, res) => {
+    if (req.path.endsWith('/')) {
+      return res.redirect(301, `${siteBase(req)}/${page.slug}`);
+    }
     setPublicCache(res);
     res.send(renderPage(page, siteBase(req)));
   });
