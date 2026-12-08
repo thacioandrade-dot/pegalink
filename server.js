@@ -477,6 +477,14 @@ app.use(express.static(path.join(__dirname, 'public'), {
   }
 }));
 
+app.use((req, res) => {
+  if (req.path.startsWith('/api/')) {
+    return res.status(404).json({ error: 'Rota não encontrada.' });
+  }
+  const base = siteBase(req);
+  res.status(404).type('html').send(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Página não encontrada — PegaLink</title><meta name="robots" content="noindex, follow"><link rel="canonical" href="${base}/"><link rel="stylesheet" href="/styles.css?v=20261207b"></head><body><main class="section" style="max-width:760px;margin:40px auto;padding:24px"><h1>Página não encontrada</h1><p>Essa página não existe ou foi movida.</p><p><a class="primary-btn" href="/">Voltar para o início</a></p><p style="margin-top:16px"><a href="/mapa-do-site">Ver mapa do site</a></p></main></body></html>`);
+});
+
 app.use((error, _req, res, _next) => {
   if (error instanceof SyntaxError && error.status === 400) {
     return res.status(400).json({ error: 'JSON inválido na requisição.' });
