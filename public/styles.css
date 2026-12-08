@@ -379,3 +379,5 @@ a.feature-card:hover { border-color: var(--violet); transform: translateY(-2px);
 .section-note{margin-top:18px;color:#b8c3da;font-size:14px;line-height:1.7}.section-note a{color:#d7def0;text-decoration:underline;text-underline-offset:3px}
 
 .map-group{margin-top:22px}.map-group-title{margin:0 0 10px;font-size:18px;color:#eef2ff}.map-group .feature-grid{margin-top:0}
+
+.hero-actions-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
