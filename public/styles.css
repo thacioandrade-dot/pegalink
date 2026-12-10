@@ -163,6 +163,8 @@ h1 { font-size: clamp(2.3rem, 6vw, 4.1rem); margin: 24px 0 18px; font-weight: 80
 .trust-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 22px; margin-top: 26px; color: var(--muted); font-size: 0.84rem; }
 .trust-row span { display: inline-flex; align-items: center; gap: 7px; }
 .trust-row svg { width: 16px; height: 16px; color: var(--teal); }
+.hero-hint { margin: 14px 0 0; color: var(--muted); font-size: 0.8rem; }
+.hero-hint strong { color: #d7def0; font-weight: 600; }
 
 .result-section { max-width: 900px; margin: 0 auto; padding: 0 24px 76px; }
 .result-card {

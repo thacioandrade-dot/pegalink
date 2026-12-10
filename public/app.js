@@ -161,11 +161,13 @@ function showError(message, detail) {
   const extra = String(detail || '').trim();
   errorBox.textContent = extra && extra.toLowerCase() !== text.toLowerCase() ? `${text} (${extra})` : text;
   errorBox.hidden = false;
+  input.setAttribute('aria-invalid', 'true');
 }
 
 function clearError() {
   errorBox.textContent = '';
   errorBox.hidden = true;
+  input.removeAttribute('aria-invalid');
 }
 
 function setLoading(loading) {
