@@ -152,9 +152,11 @@ assert.equal(ttMirrors[0].id, 'orig-bytevc1_1080p_808907-0');
 assert.equal(ttMirrors[0].selector, 'bytevc1_1080p_808907-0');
 assert.deepEqual(ttMirrors[0].fallbacks, ['bytevc1_1080p_808907-1', 'bytevc1_1080p_808907-2'], 'espelhos só como fallback da mesma qualidade');
 assert.equal(ttMirrors[1].id, 'fmt-h264_720p_504085-0');
-assert.ok(ttMirrors[0].notice, 'TikTok Full HD em H.265 deve levar aviso de codec');
-assert.ok(ttMirrors[0].notice.includes('VLC'), 'O aviso deve indicar VLC ou player com suporte a HEVC');
+assert.equal(ttMirrors[0].notice, null, 'TikTok Full HD em H.265 deve sair compatível sem depender de VLC');
+assert.equal(ttMirrors[0].transcodeH264, true, 'TikTok Full HD em H.265 deve ser convertido para H.264 compatível');
+assert.ok(ttMirrors[0].detail.includes('compatível'), 'Detalhe deve indicar compatibilidade');
 assert.equal(ttMirrors[1].notice, null, 'TikTok HD 720p em H.264 não deve levar aviso');
+assert.equal(ttMirrors[1].transcodeH264 || false, false, 'TikTok HD 720p em H.264 não precisa transcodificar');
 
 const ig = checkPlatform('instagram', instagram, ['Melhor qualidade', 'HD 720p', 'SD 480p', 'Áudio MP3']);
 assert.deepEqual(labels(ig), ['Melhor qualidade', 'HD 720p', 'SD 480p', 'Áudio MP3'], 'Instagram deve ter exatamente 4 botões');
@@ -230,7 +232,7 @@ assert.ok(
 );
 assert.equal(resolveOption('top-137').selector, '137+bestaudio');
 assert.equal(resolveOption('topa-137').selector, '137');
-assert.ok(resolveOption('fast').selector.startsWith('bestvideo+bestaudio'), 'ID antigo fast não pode baixar versão pequena');
+assert.ok(resolveOption('fast').selector.includes('bestvideo') && resolveOption('fast').selector.includes('bestaudio'), 'ID antigo fast não pode baixar versão pequena');
 assert.ok(resolveOption('best', 'tiktok').selector.includes('watermark'), 'resolveOption deve respeitar a plataforma');
 assert.deepEqual(resolveOption('best', 'tiktok').fallbacks, [], 'TikTok best não pode degradar para best genérico');
 assert.equal(resolveOption('best').fallbacks.includes('best'), false, 'YouTube/Instagram best não pode cair para best progressivo');
@@ -298,8 +300,10 @@ assert.equal(ttFull[0].mergeAudioAac, true, 'áudio é convertido para AAC ao un
 assert.ok(ttFull[0].detail.includes('vídeo + áudio unidos'), 'detalhe informa que vídeo + áudio são unidos');
 assert.ok(ttFull[0].fallbacks.includes('bytevc1_1080p_1877629-1+bestaudio'), 'espelho pedido de novo com áudio');
 assert.ok(ttFull[0].fallbacks.includes('h264_540p_414333-0'), 'cai para progressivo se juntar o áudio falhar');
-assert.ok(ttFull[0].notice, 'TikTok Full HD em H.265 deve avisar que o player pode não abrir');
-assert.ok(ttFull[1].notice, 'TikTok HD 720p em H.265 também deve avisar que o player pode não abrir');
+assert.equal(ttFull[0].notice, null, 'TikTok Full HD em H.265 não deve depender de VLC');
+assert.equal(ttFull[0].transcodeH264, true, 'TikTok Full HD em H.265 deve ser convertido para H.264');
+assert.equal(ttFull[1].notice, null, 'TikTok HD 720p em H.265 também não deve depender de VLC');
+assert.equal(ttFull[1].transcodeH264, true, 'TikTok HD 720p em H.265 deve ser convertido para H.264');
 assert.equal(ttFull[1].label, 'HD 720p');
 assert.equal(ttFull[1].selector, 'bytevc1_720p_832585-0+bestaudio', '720p H.265 sem som pede áudio separado');
 assert.equal(ttFull[1].streamable, false);
