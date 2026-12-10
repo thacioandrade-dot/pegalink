@@ -21,5 +21,25 @@
       "type": "image/png",
       "purpose": "any"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "Baixar do YouTube",
+      "short_name": "YouTube",
+      "url": "/youtube",
+      "description": "Baixar vídeos do YouTube pelo link"
+    },
+    {
+      "name": "Baixar do TikTok",
+      "short_name": "TikTok",
+      "url": "/tiktok",
+      "description": "Baixar vídeos do TikTok pelo link"
+    },
+    {
+      "name": "Baixar do Instagram",
+      "short_name": "Instagram",
+      "url": "/instagram",
+      "description": "Baixar Reels e vídeos do Instagram"
+    }
   ]
 }
