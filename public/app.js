@@ -355,12 +355,18 @@ function renderResult(video) {
   }
 
   formatsGrid.replaceChildren();
+  let firstVideoMarked = false;
   for (const option of video.formats) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'format-btn';
     button.dataset.id = option.id;
     button.dataset.kind = option.kind;
+    const recommended = !firstVideoMarked && option.kind === 'video';
+    if (recommended) {
+      button.classList.add('is-recommended');
+      firstVideoMarked = true;
+    }
 
     const icon = document.createElement('span');
     icon.className = 'format-icon';
@@ -371,7 +377,7 @@ function renderResult(video) {
     const text = document.createElement('span');
     const name = document.createElement('span');
     name.className = 'format-name';
-    name.textContent = option.label;
+    name.textContent = recommended ? `${option.label} (recomendado)` : option.label;
     const detail = document.createElement('span');
     detail.className = 'format-detail';
     detail.textContent = option.detail;
@@ -666,4 +672,16 @@ newSearchBtn.addEventListener('click', () => {
       }
     });
   }
+})();
+
+
+(function prefillFromQuery() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const url = params.get('url') || params.get('link') || '';
+    if (!url) return;
+    input.value = extractUrl(url);
+    input.dispatchEvent(new Event('input'));
+    if (isAcceptedLink(input.value)) scheduleAutoSearch(250);
+  } catch (_) {}
 })();

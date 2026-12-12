@@ -383,3 +383,6 @@ a.feature-card:hover { border-color: var(--violet); transform: translateY(-2px);
 .map-group{margin-top:22px}.map-group-title{margin:0 0 10px;font-size:18px;color:#eef2ff}.map-group .feature-grid{margin-top:0}
 
 .hero-actions-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+
+.format-btn.is-recommended{border-color:rgba(47,216,195,.45);background:rgba(47,216,195,.08);box-shadow:0 0 0 1px rgba(47,216,195,.15) inset}
+.format-btn.is-recommended .format-icon{background:rgba(47,216,195,.18);color:#7eeadf}
