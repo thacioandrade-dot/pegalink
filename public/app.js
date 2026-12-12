@@ -414,7 +414,7 @@ async function startDownload(option, button) {
 
   setBusy(true, button);
   panel.hidden = false;
-  downloadStatus.textContent = 'Preparando o arquivo…';
+  downloadStatus.textContent = option.kind === 'audio' ? 'Preparando o MP3…' : 'Preparando o MP4 compatível…';
   downloadDetail.textContent = '';
   startDownloadAnimation();
   if (option.size) setDownloadTotal(option.size, true);
@@ -467,7 +467,7 @@ async function startDownload(option, button) {
     const chunks = [];
     let received = 0;
     const startedAt = performance.now();
-    downloadStatus.textContent = 'Baixando…';
+    downloadStatus.textContent = option.kind === 'audio' ? 'Baixando MP3…' : 'Baixando vídeo…';
 
     for (;;) {
       const { done, value } = await reader.read();
