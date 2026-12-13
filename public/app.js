@@ -601,6 +601,7 @@ form.addEventListener('submit', async (event) => {
       }
     }
 
+    try { localStorage.setItem('pegalink:lastUrl', url); } catch (_) {}
     renderResult({ ...data, url });
     resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (error) {
@@ -684,10 +685,12 @@ newSearchBtn.addEventListener('click', () => {
 (function prefillFromQuery() {
   try {
     const params = new URLSearchParams(window.location.search);
-    const url = params.get('url') || params.get('link') || '';
+    const fromQuery = params.get('url') || params.get('link') || '';
+    const fromMemory = !fromQuery ? (localStorage.getItem('pegalink:lastUrl') || '') : '';
+    const url = fromQuery || fromMemory;
     if (!url) return;
     input.value = extractUrl(url);
     input.dispatchEvent(new Event('input'));
-    if (isAcceptedLink(input.value)) scheduleAutoSearch(250);
+    if (fromQuery && isAcceptedLink(input.value)) scheduleAutoSearch(250);
   } catch (_) {}
 })();
