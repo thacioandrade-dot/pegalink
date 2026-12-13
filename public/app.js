@@ -451,6 +451,7 @@ async function startDownload(option, button) {
       const data = await response.json().catch(() => ({}));
       const error = new Error(data.error || 'Não foi possível gerar o download.');
       error.detail = data.detail;
+      error.code = data.code;
       throw error;
     }
 
@@ -498,7 +499,9 @@ async function startDownload(option, button) {
     finishSuccess(received);
   } catch (error) {
     downloadStatus.textContent = 'Não foi possível baixar';
-    const detail = error.detail ? ` Detalhe: ${error.detail}` : '';
+    const detail = error && error.code === 'YOUTUBE_BOT_BLOCK'
+      ? ' Dica: tente outro link/rede. Se você é o dono do site, configure cookies do YouTube no servidor.'
+      : (error.detail ? ` Detalhe: ${error.detail}` : '');
     downloadDetail.textContent = `${error.message || 'Tente novamente em instantes.'}${detail}`;
     finishDownloadAnimation(false);
   } finally {
@@ -601,7 +604,10 @@ form.addEventListener('submit', async (event) => {
     renderResult({ ...data, url });
     resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (error) {
-    showError(error.message || 'Tente novamente em instantes.', error.detail);
+    const extra = error && error.code === 'YOUTUBE_BOT_BLOCK'
+      ? 'Dica: tente outro link/rede. Se você é o dono do site, configure cookies do YouTube no servidor.'
+      : error.detail;
+    showError(error.message || 'Tente novamente em instantes.', extra);
   } finally {
     clearSearchProgress();
     setLoading(false);

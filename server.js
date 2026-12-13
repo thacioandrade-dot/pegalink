@@ -19,7 +19,8 @@ const {
   canStartDownload,
   acquireDownloadSlot,
   releaseDownloadSlot,
-  MAX_CONCURRENT_DOWNLOADS
+  MAX_CONCURRENT_DOWNLOADS,
+  youtubeCookiesConfigured
 } = require('./lib/downloader');
 const { createStream } = require('./lib/streamer');
 
@@ -140,7 +141,8 @@ function healthPayload() {
     ok: true,
     service: 'PegaLink',
     platforms: ['youtube', 'tiktok', 'instagram'],
-    maxConcurrentDownloads: MAX_CONCURRENT_DOWNLOADS
+    maxConcurrentDownloads: MAX_CONCURRENT_DOWNLOADS,
+    youtubeCookiesConfigured: youtubeCookiesConfigured()
   };
 }
 
@@ -470,7 +472,9 @@ app.post('/api/download', rateLimit, async (req, res) => {
     const publicError = error instanceof DownloadError ? error : friendlyError(error);
     console.error('[download]', error);
     if (!res.headersSent) {
-      res.status(publicError.status || 400).json({ error: publicError.message });
+      const payload = { error: publicError.message };
+      if (publicError.code) payload.code = publicError.code;
+      res.status(publicError.status || 400).json(payload);
     }
   } finally {
     releaseDownloadSlot();
@@ -513,7 +517,9 @@ app.use((error, _req, res, _next) => {
   // Essas mensagens foram escritas para o visitante. Antes, um link errado ou
   // um vídeo indisponível virava 500 genérico e o site parecia culpa do servidor.
   if (error instanceof DownloadError || error instanceof ValidationError) {
-    return res.status(error.status || 400).json({ error: error.message });
+    const payload = { error: error.message };
+    if (error.code) payload.code = error.code;
+    return res.status(error.status || 400).json(payload);
   }
 
   const status = error.status && error.status < 500 ? error.status : 500;
