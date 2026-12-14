@@ -200,6 +200,7 @@ app.get('/manifest.webmanifest', (_req, res) => {
 });
 
 app.get('/favicon.ico', (_req, res) => {
+  res.set('Cache-Control', 'public, max-age=86400');
   res.redirect(302, '/favicon-32.png');
 });
 
@@ -510,7 +511,7 @@ app.use((req, res) => {
     return res.status(404).json({ error: 'Rota não encontrada.' });
   }
   const base = siteBase(req);
-  res.status(404).type('html').send(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Página não encontrada — PegaLink</title><meta name="robots" content="noindex, follow"><link rel="canonical" href="${base}/"><link rel="stylesheet" href="/styles.css?v=20261212a"></head><body><main class="section" style="max-width:760px;margin:40px auto;padding:24px"><h1>Página não encontrada</h1><p>Essa página não existe ou foi movida.</p><p><a class="primary-btn" href="/">Voltar para o início</a></p><p style="margin-top:16px"><a href="/mapa-do-site">Ver mapa do site</a></p></main></body></html>`);
+  res.status(404).type('html').send(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Página não encontrada — PegaLink</title><meta name="robots" content="noindex, follow"><link rel="canonical" href="${base}/"><link rel="stylesheet" href="/styles.css?v=20261214a"></head><body><main class="section" style="max-width:760px;margin:40px auto;padding:24px"><h1>Página não encontrada</h1><p>Essa página não existe ou foi movida.</p><p><a class="primary-btn" href="/">Voltar para o início</a></p><p style="margin-top:16px"><a href="/mapa-do-site">Ver mapa do site</a></p></main></body></html>`);
 });
 
 app.use((error, _req, res, _next) => {

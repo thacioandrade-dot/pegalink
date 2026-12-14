@@ -606,7 +606,7 @@ form.addEventListener('submit', async (event) => {
     resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (error) {
     const extra = error && error.code === 'YOUTUBE_BOT_BLOCK'
-      ? 'Dica: tente outro link/rede. Se você é o dono do site, configure cookies do YouTube no servidor.'
+      ? 'Dica: tente novamente em alguns segundos ou teste outro link/rede. Se você é o dono do site, configure cookies do YouTube no servidor.'
       : error.detail;
     showError(error.message || 'Tente novamente em instantes.', extra);
   } finally {
