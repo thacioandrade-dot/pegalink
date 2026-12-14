@@ -199,6 +199,10 @@ app.get('/manifest.webmanifest', (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'manifest.webmanifest'));
 });
 
+app.get('/favicon.ico', (_req, res) => {
+  res.redirect(302, '/favicon-32.png');
+});
+
 app.get('/sitemap.xml', (req, res) => {
   const base = siteBase(req);
   const lastmod = SITE_LAST_MODIFIED;
