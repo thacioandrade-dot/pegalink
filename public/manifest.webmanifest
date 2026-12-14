@@ -41,5 +41,11 @@
       "url": "/instagram",
       "description": "Baixar Reels e vídeos do Instagram"
     }
-  ]
+  ],
+  "id": "/",
+  "categories": [
+    "utilities",
+    "multimedia"
+  ],
+  "screenshots": []
 }
