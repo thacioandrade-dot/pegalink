@@ -219,11 +219,15 @@ app.get('/sitemap.xml', (req, res) => {
     );
   }
 
+  const highPriority = new Set([
+    'youtube-mp3','youtube-mp4','mp3','mp4','tiktok','instagram','youtube','tiktok-mp3','tiktok-sem-marca-dagua','reels','shorts','youtube-celular','instagram-celular','tiktok-celular'
+  ]);
   const entries = [
     entry('/', '1.0', 'daily'),
     ...getPages().map((page, index) => {
-      const priority = index < 3 ? '0.9' : '0.8';
-      return entry(`/${page.slug}`, priority, 'weekly');
+      const priority = highPriority.has(page.slug) ? '0.9' : (index < 3 ? '0.9' : '0.8');
+      const changefreq = highPriority.has(page.slug) ? 'weekly' : 'weekly';
+      return entry(`/${page.slug}`, priority, changefreq);
     })
   ].join('');
 
