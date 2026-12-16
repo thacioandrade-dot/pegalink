@@ -500,7 +500,7 @@ async function startDownload(option, button) {
   } catch (error) {
     downloadStatus.textContent = 'Não foi possível baixar';
     const detail = error && error.code === 'YOUTUBE_BOT_BLOCK'
-      ? ' Dica: tente outro link/rede. Se você é o dono do site, configure cookies do YouTube no servidor.'
+      ? ' Dica: aguarde alguns minutos e tente outro link do YouTube. TikTok e Instagram seguem funcionando normalmente. Se você é o dono do site, atualize os cookies do YouTube no servidor.'
       : (error.detail ? ` Detalhe: ${error.detail}` : '');
     downloadDetail.textContent = `${error.message || 'Tente novamente em instantes.'}${detail}`;
     finishDownloadAnimation(false);
@@ -606,7 +606,7 @@ form.addEventListener('submit', async (event) => {
     resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (error) {
     const extra = error && error.code === 'YOUTUBE_BOT_BLOCK'
-      ? 'Dica: tente novamente em alguns segundos ou teste outro link/rede. Se você é o dono do site, configure cookies do YouTube no servidor.'
+      ? 'Dica: aguarde alguns minutos e tente outro link do YouTube. TikTok e Instagram seguem funcionando normalmente. Se você é o dono do site, atualize os cookies do YouTube no servidor.'
       : error.detail;
     showError(error.message || 'Tente novamente em instantes.', extra);
   } finally {
