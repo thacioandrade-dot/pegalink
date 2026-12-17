@@ -480,7 +480,7 @@ app.post('/api/download', rateLimit, async (req, res) => {
     cleanup();
     // O detalhe técnico fica só no log. A resposta pública traz apenas a
     // mensagem amigável, sem URL de mídia, proxy ou caminho interno.
-    const publicError = error instanceof DownloadError ? error : friendlyError(error);
+    const publicError = error instanceof DownloadError ? error : friendlyError(error, platform);
     console.error('[download]', error);
     if (!res.headersSent) {
       const payload = { error: publicError.message };
