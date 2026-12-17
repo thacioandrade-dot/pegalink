@@ -243,6 +243,23 @@ app.get('/sitemap.xml', (req, res) => {
   );
 });
 
+const SEO_ALIASES = {
+  'baixar-video-youtube': 'youtube',
+  'baixar-videos-youtube': 'youtube',
+  'download-video-youtube': 'youtube',
+  'download-youtube': 'youtube-mp4',
+  'baixar-video-tiktok': 'tiktok',
+  'baixar-video-instagram': 'instagram',
+  'baixar-reels-instagram': 'reels',
+  'baixar-shorts': 'shorts',
+  'converter-youtube-mp3': 'youtube-mp3'
+};
+for (const [alias, target] of Object.entries(SEO_ALIASES)) {
+  app.get([`/${alias}`, `/${alias}/`], (req, res) => {
+    return res.redirect(301, `${siteBase(req)}/${target}`);
+  });
+}
+
 for (const page of getPages()) {
   app.get([`/${page.slug}`, `/${page.slug}/`], (req, res) => {
     if (req.path.endsWith('/')) {
