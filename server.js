@@ -20,7 +20,8 @@ const {
   acquireDownloadSlot,
   releaseDownloadSlot,
   MAX_CONCURRENT_DOWNLOADS,
-  youtubeCookiesConfigured
+  youtubeCookiesConfigured,
+  youtubeCookiesLikelyValid
 } = require('./lib/downloader');
 const { createStream } = require('./lib/streamer');
 
@@ -142,7 +143,8 @@ function healthPayload() {
     service: 'PegaLink',
     platforms: ['youtube', 'tiktok', 'instagram'],
     maxConcurrentDownloads: MAX_CONCURRENT_DOWNLOADS,
-    youtubeCookiesConfigured: youtubeCookiesConfigured()
+    youtubeCookiesConfigured: youtubeCookiesConfigured(),
+    youtubeCookiesLikelyValid: youtubeCookiesLikelyValid()
   };
 }
 
