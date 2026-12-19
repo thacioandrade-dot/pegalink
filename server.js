@@ -144,7 +144,8 @@ function healthPayload() {
     platforms: ['youtube', 'tiktok', 'instagram'],
     maxConcurrentDownloads: MAX_CONCURRENT_DOWNLOADS,
     youtubeCookiesConfigured: youtubeCookiesConfigured(),
-    youtubeCookiesLikelyValid: youtubeCookiesLikelyValid()
+    youtubeCookiesLikelyValid: youtubeCookiesLikelyValid(),
+    activeDownloads: getActiveDownloads()
   };
 }
 
