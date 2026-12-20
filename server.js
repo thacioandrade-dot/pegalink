@@ -577,6 +577,20 @@ app.use((error, _req, res, _next) => {
   });
 });
 
+// Limpa pastas temporárias antigas do PegaLink (evita acúmulo em disco).
+try {
+  const tmp = require('node:os').tmpdir();
+  for (const name of fs.readdirSync(tmp)) {
+    if (!name.startsWith('pegalink-')) continue;
+    const full = path.join(tmp, name);
+    try {
+      const st = fs.statSync(full);
+      const ageMs = Date.now() - st.mtimeMs;
+      if (ageMs > 6 * 60 * 60 * 1000) fs.rmSync(full, { recursive: true, force: true });
+    } catch {}
+  }
+} catch {}
+
 app.listen(PORT, () => {
   console.log(`PegaLink rodando em http://localhost:${PORT}`);
 });
