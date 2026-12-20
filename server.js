@@ -21,7 +21,8 @@ const {
   releaseDownloadSlot,
   MAX_CONCURRENT_DOWNLOADS,
   youtubeCookiesConfigured,
-  youtubeCookiesLikelyValid
+  youtubeCookiesLikelyValid,
+  getActiveDownloads
 } = require('./lib/downloader');
 const { createStream } = require('./lib/streamer');
 
