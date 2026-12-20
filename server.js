@@ -254,7 +254,16 @@ const SEO_ALIASES = {
   'baixar-video-instagram': 'instagram',
   'baixar-reels-instagram': 'reels',
   'baixar-shorts': 'shorts',
-  'converter-youtube-mp3': 'youtube-mp3'
+  'converter-youtube-mp3': 'youtube-mp3',
+  'baixar-youtube': 'youtube',
+  'download-youtube-mp3': 'youtube-mp3',
+  'download-youtube-mp4': 'youtube-mp4',
+  'baixar-video-do-youtube': 'youtube',
+  'baixar-video-do-tiktok': 'tiktok',
+  'baixar-video-do-instagram': 'instagram',
+  'salvar-video-youtube': 'youtube',
+  'salvar-video-tiktok': 'tiktok',
+  'salvar-video-instagram': 'instagram'
 };
 for (const [alias, target] of Object.entries(SEO_ALIASES)) {
   app.get([`/${alias}`, `/${alias}/`], (req, res) => {
