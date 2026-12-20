@@ -149,7 +149,7 @@ function applyPastedText(text) {
   input.dispatchEvent(new Event('input'));
   if (!input.value) return;
   if (!isAcceptedLink(input.value)) {
-    showError('Esse texto não parece um link. Cole uma URL do YouTube, TikTok ou Instagram.');
+    showError('Esse texto não parece um link. Cole uma URL do YouTube, TikTok, Instagram, Reddit, Facebook ou X (Twitter).');
     return;
   }
   if (!searchBtn.disabled) startSearchProgress();
@@ -657,7 +657,7 @@ newSearchBtn.addEventListener('click', () => {
     siteBtn.addEventListener('click', () => {
       share({
         title: 'PegaLink',
-        text: 'Baixe vídeos do YouTube, TikTok e Instagram pelo link, em MP4 ou MP3.',
+        text: 'Baixe vídeos do YouTube, TikTok, Instagram, Reddit, Facebook e X (Twitter) pelo link, em MP4 ou MP3.',
         url: window.location.origin + '/'
       }, siteFeedback);
     });

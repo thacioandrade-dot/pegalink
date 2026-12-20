@@ -142,7 +142,7 @@ function healthPayload() {
   return {
     ok: true,
     service: 'PegaLink',
-    platforms: ['youtube', 'tiktok', 'instagram'],
+    platforms: ['youtube', 'tiktok', 'instagram', 'reddit', 'facebook', 'twitter'],
     maxConcurrentDownloads: MAX_CONCURRENT_DOWNLOADS,
     youtubeCookiesConfigured: youtubeCookiesConfigured(),
     youtubeCookiesLikelyValid: youtubeCookiesLikelyValid(),
@@ -177,7 +177,7 @@ app.get('/llms.txt', (req, res) => {
   res.type('text/plain');
   res.send(
     '# PegaLink\n\n' +
-    '> Ferramenta online e gratuita para salvar vídeos públicos de YouTube, TikTok e Instagram pelo link, em MP4 ou MP3. Sem cadastro e sem aplicativo.\n\n' +
+    '> Ferramenta online e gratuita para salvar vídeos públicos de YouTube, TikTok, Instagram, Reddit, Facebook e X (Twitter) pelo link, em MP4 ou MP3. Sem cadastro e sem aplicativo.\n\n' +
     '## Guias\n\n' +
     getPages().map((page) => `- [${page.title}](${base}/${page.slug}): ${page.description}`).join('\n') +
     '\n'
