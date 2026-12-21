@@ -27,6 +27,7 @@ const {
 const { createStream } = require('./lib/streamer');
 
 const app = express();
+app.disable('x-powered-by');
 // Atrás da Cloudflare, todo mundo chega pelo mesmo IP de proxy. Sem isso, um
 // visitante ocuparia o limite de todos os outros (ou um ataque derrubaria o
 // serviço para todo mundo). A Cloudflare sobrescreve CF-Connecting-IP, então
@@ -47,6 +48,10 @@ const infoCache = new Map();
 
 app.disable('x-powered-by');
 app.use((req, res, next) => {
+  if (req.path.startsWith('/api/')) {
+    res.set('X-Robots-Tag', 'noindex, nofollow');
+    res.set('Cache-Control', 'no-store');
+  }
   res.set('X-Content-Type-Options', 'nosniff');
   res.set('Content-Language', 'pt-BR');
   res.set('X-Frame-Options', 'SAMEORIGIN');
