@@ -87,11 +87,10 @@ app.use((req, res, next) => {
 });
 
 // Páginas públicas ficam em cache na CDN (Cloudflare), mas o navegador sempre
-// revalida o HTML. Isso evita que uma mudança no layout (por exemplo, um novo
-// bloco de anúncio) demore uma hora para aparecer em quem já visitou o site.
+// revalida o HTML. Isso evita que uma mudança no layout demore para aparecer.
 function setPublicCache(res) {
-  res.set('Cache-Control', 'public, max-age=0, s-maxage=86400, stale-while-revalidate=86400');
-  res.set('CDN-Cache-Control', 'public, max-age=86400');
+  res.set('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
+  res.set('CDN-Cache-Control', 'public, max-age=60');
 }
 app.use(express.json({ limit: '16kb' }));
 
@@ -575,9 +574,11 @@ app.use(express.static(path.join(__dirname, 'public'), {
   // deles apareça no public/ por engano em um deploy futuro.
   dotfiles: 'deny',
   setHeaders(res, filePath) {
-    // CSS, JS, SVG e imagens podem ficar na Cloudflare por 24h sem risco:
-    // são arquivos públicos e imutáveis até o próximo deploy.
-    if (/\.(?:css|js|svg|png|jpe?g|webp|ico|woff2?)$/i.test(filePath)) {
+    // JS/CSS mudam em deploys; cache curto evita usuário preso em versão quebrada.
+    if (/\.(?:css|js)$/i.test(filePath)) {
+      res.set('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=3600');
+      res.set('CDN-Cache-Control', 'public, max-age=300');
+    } else if (/\.(?:svg|png|jpe?g|webp|ico|woff2?)$/i.test(filePath)) {
       res.set('Cache-Control', 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400');
       res.set('CDN-Cache-Control', 'public, max-age=86400');
     }
