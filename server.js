@@ -427,7 +427,7 @@ app.post('/api/download', rateLimit, async (req, res) => {
     });
   }
 
-  acquireDownloadSlot();
+  const slotToken = acquireDownloadSlot();
 
   const controller = new AbortController();
   let result = null;
@@ -564,7 +564,7 @@ app.post('/api/download', rateLimit, async (req, res) => {
       res.status(publicError.status || 400).json(payload);
     }
   } finally {
-    releaseDownloadSlot();
+    releaseDownloadSlot(slotToken);
   }
 });
 
