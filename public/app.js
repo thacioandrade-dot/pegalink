@@ -66,6 +66,9 @@ const progressBar = document.getElementById('progress-bar');
 const progressTrack = document.getElementById('progress-track');
 const downloadDetail = document.getElementById('download-detail');
 const resultNotice = document.getElementById('result-notice');
+const downloadActions = document.getElementById('download-actions');
+const goTopBtn = document.getElementById('go-top-btn');
+const reloadSiteBtn = document.getElementById('reload-site-btn');
 
 const searchProgress = document.getElementById('search-progress');
 const searchProgressBar = document.getElementById('search-progress-bar');
@@ -74,13 +77,19 @@ const searchProgressText = document.getElementById('search-progress-text');
 const PLATFORM_LABELS = {
   youtube: 'YouTube',
   tiktok: 'TikTok',
-  instagram: 'Instagram'
+  instagram: 'Instagram',
+  reddit: 'Reddit',
+  facebook: 'Facebook',
+  twitter: 'X (Twitter)'
 };
 
 const HOSTS = {
   youtube: ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtu.be', 'www.youtu.be', 'youtube-nocookie.com', 'www.youtube-nocookie.com'],
   tiktok: ['tiktok.com', 'www.tiktok.com', 'm.tiktok.com', 'vm.tiktok.com', 'vt.tiktok.com'],
-  instagram: ['instagram.com', 'www.instagram.com', 'm.instagram.com', 'instagr.am', 'www.instagr.am']
+  instagram: ['instagram.com', 'www.instagram.com', 'm.instagram.com', 'instagr.am', 'www.instagr.am'],
+  reddit: ['reddit.com', 'www.reddit.com', 'm.reddit.com', 'old.reddit.com', 'new.reddit.com', 'redd.it', 'www.redd.it', 'v.redd.it'],
+  facebook: ['facebook.com', 'www.facebook.com', 'm.facebook.com', 'web.facebook.com', 'fb.watch', 'www.fb.watch'],
+  twitter: ['twitter.com', 'www.twitter.com', 'mobile.twitter.com', 'x.com', 'www.x.com']
 };
 
 let currentVideo = null;
@@ -281,6 +290,7 @@ function startDownloadAnimation() {
   setDownloadTotal(0, false);
   progressTrack.removeAttribute('aria-valuenow');
   progressTrack.setAttribute('aria-valuetext', 'Preparando o arquivo');
+  if (downloadActions) downloadActions.hidden = true;
 }
 
 // O primeiro byte chegou: sai do modo indeterminado e volta ao progresso real.
@@ -401,6 +411,7 @@ function resetResult() {
   if (shareResultBtn2) shareResultBtn2.hidden = true;
   formatsGrid.replaceChildren();
   panel.hidden = true;
+  if (downloadActions) downloadActions.hidden = true;
   if (resultNotice) {
     resultNotice.hidden = true;
     resultNotice.textContent = '';
@@ -462,22 +473,35 @@ async function startDownload(option, button) {
   }
 
   try {
-    const response = await fetchWithTimeout('/api/download', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        url: currentVideo.url,
-        quality: option.id,
-        name: currentVideo.title
-      })
-    }, 180_000);
+    let response = null;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      response = await fetchWithTimeout('/api/download', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          url: currentVideo.url,
+          quality: option.id,
+          name: currentVideo.title
+        })
+      }, 180_000);
 
-    if (!response.ok) {
+      if (response.ok) break;
+
       const data = await readErrorPayload(response);
+      if (data && data.code === 'BUSY_RETRY' && attempt < 2) {
+        downloadStatus.textContent = 'O servidor está liberando espaço… tentando de novo';
+        downloadDetail.textContent = `Tentativa automática ${attempt + 1}/2`;
+        await new Promise((r) => setTimeout(r, 2500));
+        continue;
+      }
       const error = new Error(data.error || 'Não foi possível gerar o download.');
       error.detail = data.detail;
       error.code = data.code;
       throw error;
+    }
+
+    if (!response || !response.ok) {
+      throw new Error('Não foi possível iniciar o download agora. Tente novamente.');
     }
 
     const total = Number(response.headers.get('Content-Length')) || 0;
@@ -501,9 +525,18 @@ async function startDownload(option, button) {
     const startedAt = performance.now();
     downloadStatus.textContent = option.kind === 'audio' ? 'Baixando MP3…' : 'Baixando vídeo…';
 
+    const readWithStallTimeout = (ms) => {
+      let t;
+      return Promise.race([
+        reader.read().finally(() => clearTimeout(t)),
+        new Promise((_, reject) => { t = setTimeout(() => reject(Object.assign(new Error('A conexão parou durante o download. Tente novamente.'), { code: 'STALL_TIMEOUT' })), ms); })
+      ]);
+    };
+
     for (;;) {
-      const { done, value } = await reader.read();
+      const { done, value } = await readWithStallTimeout(120_000);
       if (done) break;
+      lastChunkAt = Date.now();
       chunks.push(value);
       received += value.length;
 
@@ -531,6 +564,7 @@ async function startDownload(option, button) {
         : (error.detail ? ` Detalhe: ${error.detail}` : ''));
     downloadDetail.textContent = `${error.message === 'The operation was aborted.' ? 'O download demorou demais para começar.' : (error.message || 'Tente novamente em instantes.')}${detail}`;
     finishDownloadAnimation(false);
+    if (downloadActions) downloadActions.hidden = false;
   } finally {
     setBusy(false);
   }
@@ -551,6 +585,7 @@ function finishSuccess(received) {
   downloadStatus.textContent = 'Download concluído!';
   downloadDetail.textContent = `Arquivo salvo no seu dispositivo (${formatBytes(received)}).`;
   finishDownloadAnimation(true);
+  if (downloadActions) downloadActions.hidden = false;
 }
 
 input.addEventListener('input', () => {
@@ -657,6 +692,19 @@ newSearchBtn.addEventListener('click', () => {
   window.scrollTo({ top: 0, behavior: 'smooth' });
   input.focus();
 });
+
+if (goTopBtn) {
+  goTopBtn.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (input) input.focus({ preventScroll: true });
+  });
+}
+
+if (reloadSiteBtn) {
+  reloadSiteBtn.addEventListener('click', () => {
+    window.location.reload();
+  });
+}
 
 
 (function setupShare() {

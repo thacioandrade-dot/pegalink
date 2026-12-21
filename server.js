@@ -45,8 +45,6 @@ const hits = new Map();
 const INFO_CACHE_TTL = 10 * 60 * 1000;
 const INFO_CACHE_MAX = 200;
 const infoCache = new Map();
-
-app.disable('x-powered-by');
 app.use((req, res, next) => {
   if (req.path.startsWith('/api/')) {
     res.set('X-Robots-Tag', 'noindex, nofollow');
@@ -329,18 +327,26 @@ app.post('/api/info', rateLimit, async (req, res) => {
     return res.json(cached.data);
   }
 
-  const info = await getVideoInfo(url, platform);
-  const data = summarizeInfo(info, platform);
+  const controller = new AbortController();
+  const onClose = () => { if (!res.writableEnded) controller.abort(); };
+  req.on('close', onClose);
+  try {
+    const info = await getVideoInfo(url, platform, controller.signal);
+    const data = summarizeInfo(info, platform);
 
-  infoCache.set(key, { at: Date.now(), data });
-  if (infoCache.size > INFO_CACHE_MAX) {
-    const oldestKey = infoCache.keys().next().value;
-    infoCache.delete(oldestKey);
+    infoCache.set(key, { at: Date.now(), data });
+    if (infoCache.size > INFO_CACHE_MAX) {
+      const oldestKey = infoCache.keys().next().value;
+      infoCache.delete(oldestKey);
+    }
+
+    if (res.writableEnded || res.destroyed) return;
+    res.set('X-Cache', 'MISS');
+    res.set('Cache-Control', 'private, max-age=60');
+    res.json(data);
+  } finally {
+    req.off('close', onClose);
   }
-
-  res.set('X-Cache', 'MISS');
-  res.set('Cache-Control', 'private, max-age=60');
-  res.json(data);
 });
 
 app.post('/api/download', rateLimit, async (req, res) => {
@@ -358,15 +364,21 @@ app.post('/api/download', rateLimit, async (req, res) => {
     freshFormats = cachedInfo.data.formats;
   }
   if (!freshFormats) {
+    const infoController = new AbortController();
+    const onCloseInfo = () => { if (!res.writableEnded) infoController.abort(); };
+    req.on('close', onCloseInfo);
     try {
-      const info = await getVideoInfo(url, platform);
+      const info = await getVideoInfo(url, platform, infoController.signal);
       const data = summarizeInfo(info, platform);
       infoCache.set(cacheKey, { at: Date.now(), data });
       freshFormats = data.formats;
     } catch {
       /* mantém o ID recebido se a busca falhar */
+    } finally {
+      req.off('close', onCloseInfo);
     }
   }
+  if (res.destroyed || res.writableEnded) return;
   if (freshFormats && Array.isArray(freshFormats)) {
     if (requestedQuality === 'best' || requestedQuality === 'fast') {
       const top = freshFormats.find(
@@ -399,9 +411,17 @@ app.post('/api/download', rateLimit, async (req, res) => {
     throw new ValidationError('Escolha um formato de download válido.');
   }
 
+  {
+    const waitUntil = Date.now() + 25_000;
+    while (!canStartDownload() && Date.now() < waitUntil) {
+      if (res.destroyed || res.writableEnded) return;
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+  }
   if (!canStartDownload()) {
-    return res.status(429).json({
-      error: 'O servidor está ocupado com outros downloads. Tente novamente em instantes.'
+    return res.status(503).json({
+      error: 'O servidor está finalizando outro download. Clique em tentar novamente em alguns segundos.',
+      code: 'BUSY_RETRY'
     });
   }
 
