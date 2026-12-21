@@ -415,6 +415,31 @@ function setBusy(busy, activeButton) {
   }
 }
 
+function fetchWithTimeout(url, options, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const opts = { ...options, signal: controller.signal };
+  return fetch(url, opts).finally(() => clearTimeout(timer));
+}
+
+async function readErrorPayload(response) {
+  const contentType = String(response.headers.get('Content-Type') || '').toLowerCase();
+  if (contentType.includes('application/json')) {
+    return response.json().catch(() => ({}));
+  }
+  const text = await response.text().catch(() => '');
+  if (response.status === 524 || response.status === 504) {
+    return { error: 'O servidor demorou demais para responder. Tente novamente em instantes.' };
+  }
+  if (response.status === 502 || response.status === 503) {
+    return { error: 'O servidor está temporariamente indisponível. Tente novamente em instantes.' };
+  }
+  if (/cloudflare|timed out|bad gateway/i.test(text)) {
+    return { error: 'O servidor demorou demais para responder. Tente novamente em instantes.' };
+  }
+  return {};
+}
+
 async function startDownload(option, button) {
   if (!currentVideo) return;
 
@@ -437,7 +462,7 @@ async function startDownload(option, button) {
   }
 
   try {
-    const response = await fetch('/api/download', {
+    const response = await fetchWithTimeout('/api/download', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -445,10 +470,10 @@ async function startDownload(option, button) {
         quality: option.id,
         name: currentVideo.title
       })
-    });
+    }, 180_000);
 
     if (!response.ok) {
-      const data = await response.json().catch(() => ({}));
+      const data = await readErrorPayload(response);
       const error = new Error(data.error || 'Não foi possível gerar o download.');
       error.detail = data.detail;
       error.code = data.code;
@@ -501,8 +526,10 @@ async function startDownload(option, button) {
     downloadStatus.textContent = 'Não foi possível baixar';
     const detail = error && error.code === 'YOUTUBE_BOT_BLOCK'
       ? ' Dica: aguarde alguns minutos e tente outro link do YouTube. TikTok e Instagram seguem funcionando normalmente. Se você é o dono do site, atualize os cookies do YouTube no servidor.'
-      : (error.detail ? ` Detalhe: ${error.detail}` : '');
-    downloadDetail.textContent = `${error.message || 'Tente novamente em instantes.'}${detail}`;
+      : (error && error.name === 'AbortError'
+        ? ' O servidor demorou demais para iniciar o download. Tente novamente ou escolha outra qualidade.'
+        : (error.detail ? ` Detalhe: ${error.detail}` : ''));
+    downloadDetail.textContent = `${error.message === 'The operation was aborted.' ? 'O download demorou demais para começar.' : (error.message || 'Tente novamente em instantes.')}${detail}`;
     finishDownloadAnimation(false);
   } finally {
     setBusy(false);
@@ -584,15 +611,16 @@ form.addEventListener('submit', async (event) => {
   try {
     let data = infoMemory.get(url);
     if (!data) {
-      const response = await fetch('/api/info', {
+      const response = await fetchWithTimeout('/api/info', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ url })
-      });
-      data = await response.json().catch(() => ({}));
+      }, 90_000);
+      data = await readErrorPayload(response);
       if (!response.ok) {
         const error = new Error(data.error || 'Não foi possível buscar o vídeo.');
         error.detail = data.detail;
+        error.code = data.code;
         throw error;
       }
       infoMemory.set(url, data);
@@ -605,10 +633,14 @@ form.addEventListener('submit', async (event) => {
     renderResult({ ...data, url });
     resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (error) {
+    const isAbort = error && (error.name === 'AbortError' || error.message === 'The operation was aborted.');
+    const message = isAbort
+      ? 'A busca demorou demais e foi cancelada. Tente novamente ou use o link de um vídeo específico (não playlist/álbum).'
+      : (error.message || 'Tente novamente em instantes.');
     const extra = error && error.code === 'YOUTUBE_BOT_BLOCK'
       ? 'Dica: aguarde alguns minutos e tente outro link do YouTube. TikTok e Instagram seguem funcionando normalmente. Se você é o dono do site, atualize os cookies do YouTube no servidor.'
-      : error.detail;
-    showError(error.message || 'Tente novamente em instantes.', extra);
+      : (isAbort ? '' : error.detail);
+    showError(message, extra);
   } finally {
     clearSearchProgress();
     setLoading(false);

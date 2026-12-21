@@ -411,6 +411,20 @@ app.post('/api/download', rateLimit, async (req, res) => {
   let result = null;
   let streamed = null;
 
+  // Evita que um download trave o slot por tempo indefinido.
+  res.setTimeout(10 * 60 * 1000, () => {
+    if (!res.writableEnded && !res.destroyed) {
+      controller.abort();
+      try {
+        if (!res.headersSent) {
+          res.status(504).json({ error: 'O download demorou demais. Tente novamente ou escolha outra qualidade.' });
+        } else {
+          res.destroy();
+        }
+      } catch {}
+    }
+  });
+
   const cleanup = () => {
     if (streamed) {
       streamed.cleanup();
