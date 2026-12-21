@@ -536,7 +536,6 @@ async function startDownload(option, button) {
     for (;;) {
       const { done, value } = await readWithStallTimeout(120_000);
       if (done) break;
-      lastChunkAt = Date.now();
       chunks.push(value);
       received += value.length;
 
