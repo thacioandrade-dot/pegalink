@@ -328,8 +328,11 @@ app.post('/api/info', rateLimit, async (req, res) => {
   }
 
   const controller = new AbortController();
-  const onClose = () => { if (!res.writableEnded) controller.abort(); };
-  req.on('close', onClose);
+  const onClose = () => {
+    // Aborta só quando o cliente realmente desconectou antes da resposta.
+    if (!res.writableEnded && !res.writableFinished) controller.abort();
+  };
+  res.on('close', onClose);
   try {
     const info = await getVideoInfo(url, platform, controller.signal);
     const data = summarizeInfo(info, platform);
@@ -345,7 +348,7 @@ app.post('/api/info', rateLimit, async (req, res) => {
     res.set('Cache-Control', 'private, max-age=60');
     res.json(data);
   } finally {
-    req.off('close', onClose);
+    res.off('close', onClose);
   }
 });
 
@@ -365,8 +368,8 @@ app.post('/api/download', rateLimit, async (req, res) => {
   }
   if (!freshFormats) {
     const infoController = new AbortController();
-    const onCloseInfo = () => { if (!res.writableEnded) infoController.abort(); };
-    req.on('close', onCloseInfo);
+    const onCloseInfo = () => { if (!res.writableEnded && !res.writableFinished) infoController.abort(); };
+    res.on('close', onCloseInfo);
     try {
       const info = await getVideoInfo(url, platform, infoController.signal);
       const data = summarizeInfo(info, platform);
@@ -375,7 +378,7 @@ app.post('/api/download', rateLimit, async (req, res) => {
     } catch {
       /* mantém o ID recebido se a busca falhar */
     } finally {
-      req.off('close', onCloseInfo);
+      res.off('close', onCloseInfo);
     }
   }
   if (res.destroyed || res.writableEnded) return;
