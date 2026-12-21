@@ -268,7 +268,14 @@ const SEO_ALIASES = {
   'baixar-video-do-instagram': 'instagram',
   'salvar-video-youtube': 'youtube',
   'salvar-video-tiktok': 'tiktok',
-  'salvar-video-instagram': 'instagram'
+  'salvar-video-instagram': 'instagram',
+  'baixar-video-reddit': 'reddit',
+  'download-reddit-video': 'reddit',
+  'baixar-video-facebook': 'facebook',
+  'download-facebook-video': 'facebook',
+  'baixar-video-twitter': 'twitter',
+  'baixar-video-x': 'twitter',
+  'download-twitter-video': 'twitter'
 };
 for (const [alias, target] of Object.entries(SEO_ALIASES)) {
   app.get([`/${alias}`, `/${alias}/`], (req, res) => {
