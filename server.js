@@ -229,7 +229,7 @@ app.get('/sitemap.xml', (req, res) => {
   }
 
   const highPriority = new Set([
-    'youtube-mp3','youtube-mp4','mp3','mp4','tiktok','instagram','youtube','tiktok-mp3','tiktok-sem-marca-dagua','reels','shorts','youtube-celular','instagram-celular','tiktok-celular'
+    'youtube-mp3','youtube-mp4','mp3','mp4','tiktok','instagram','youtube','tiktok-mp3','tiktok-sem-marca-dagua','reels','shorts','youtube-celular','instagram-celular','tiktok-celular','reddit','facebook','twitter'
   ]);
   const entries = [
     entry('/', '1.0', 'daily'),
