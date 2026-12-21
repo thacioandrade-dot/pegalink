@@ -1,7 +1,7 @@
 {
-  "name": "PegaLink",
+  "name": "PegaLink - Baixar vídeos pelo link",
   "short_name": "PegaLink",
-  "description": "Baixe vídeos do YouTube, TikTok e Instagram pelo link em MP4 ou MP3.",
+  "description": "Baixe vídeos do YouTube, TikTok, Instagram, Reddit, Facebook e X (Twitter) pelo link em MP4 ou MP3.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
