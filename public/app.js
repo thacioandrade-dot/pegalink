@@ -67,8 +67,11 @@ const progressTrack = document.getElementById('progress-track');
 const downloadDetail = document.getElementById('download-detail');
 const resultNotice = document.getElementById('result-notice');
 const downloadActions = document.getElementById('download-actions');
+const retryDownloadBtn = document.getElementById('retry-download-btn');
 const goTopBtn = document.getElementById('go-top-btn');
 const reloadSiteBtn = document.getElementById('reload-site-btn');
+let lastDownloadOption = null;
+let lastDownloadButton = null;
 
 const searchProgress = document.getElementById('search-progress');
 const searchProgressBar = document.getElementById('search-progress-bar');
@@ -453,6 +456,8 @@ async function readErrorPayload(response) {
 
 async function startDownload(option, button) {
   if (!currentVideo) return;
+  lastDownloadOption = option;
+  lastDownloadButton = button || null;
 
   setBusy(true, button);
   panel.hidden = false;
@@ -702,6 +707,13 @@ if (goTopBtn) {
 if (reloadSiteBtn) {
   reloadSiteBtn.addEventListener('click', () => {
     window.location.reload();
+  });
+}
+
+if (retryDownloadBtn) {
+  retryDownloadBtn.addEventListener('click', () => {
+    if (!currentVideo || !lastDownloadOption) return;
+    startDownload(lastDownloadOption, lastDownloadButton);
   });
 }
 
