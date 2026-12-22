@@ -23,6 +23,7 @@ async function check(name, fn) {
     ['tiktok', 'https://www.tiktok.com/@scout2015/video/6718335390845095173'],
     ['instagram', 'https://www.instagram.com/reel/Dg0iHhQK_Q9/'],
     ['facebook', 'https://www.facebook.com/facebook/videos/10153231379946729/'],
+    ['twitter', 'https://x.com/SpaceX/status/1732824684683784516'],
   ]) {
     await check('info:' + name, async () => {
       const r = await fetch(base + '/api/info', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({url}) });
