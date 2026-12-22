@@ -24,6 +24,7 @@ const {
   youtubeCookiesLikelyValid,
   getActiveDownloads
 } = require('./lib/downloader');
+const { runSelfTest } = require('./lib/selftest');
 const { createStream } = require('./lib/streamer');
 
 const app = express();
@@ -140,7 +141,10 @@ app.use('/api', (_req, res, next) => {
   next();
 });
 
+let lastSelfTest = null;
+
 function healthPayload() {
+  const slotsAvailable = canStartDownload(); // também limpa slots presos
   return {
     ok: true,
     service: 'PegaLink',
@@ -148,7 +152,9 @@ function healthPayload() {
     maxConcurrentDownloads: MAX_CONCURRENT_DOWNLOADS,
     youtubeCookiesConfigured: youtubeCookiesConfigured(),
     youtubeCookiesLikelyValid: youtubeCookiesLikelyValid(),
-    activeDownloads: getActiveDownloads()
+    activeDownloads: getActiveDownloads(),
+    slotsAvailable,
+    lastSelfTest
   };
 }
 
@@ -641,6 +647,26 @@ try {
   }
 } catch {}
 
+async function runHourlySelfTest(reason) {
+  try {
+    // Testa o próprio serviço local para detectar falhas e limpar slots presos.
+    const result = await runSelfTest({ base: `http://127.0.0.1:${PORT}` });
+    lastSelfTest = { ...result, reason };
+    const failed = (result.results || []).filter(r => !r.ok);
+    if (failed.length) {
+      console.warn('[selftest] falhas', failed.map(f => ({ platform: f.platform, status: f.status, code: f.code, error: f.error })));
+    } else {
+      console.log('[selftest] ok', { platforms: (result.results || []).map(r => r.platform) });
+    }
+  } catch (error) {
+    lastSelfTest = { ok: false, startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(), reason, error: error && error.message || String(error) };
+    console.error('[selftest] erro', error);
+  }
+}
+
 app.listen(PORT, () => {
   console.log(`PegaLink rodando em http://localhost:${PORT}`);
+  // Primeiro teste após subir; depois a cada 1 hora.
+  setTimeout(() => { runHourlySelfTest('startup').catch(() => {}); }, 30_000).unref();
+  setInterval(() => { runHourlySelfTest('hourly').catch(() => {}); }, 60 * 60 * 1000).unref();
 });
