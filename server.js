@@ -422,7 +422,7 @@ app.post('/api/download', rateLimit, async (req, res) => {
   {
     const waitUntil = Date.now() + 25_000;
     while (!canStartDownload() && Date.now() < waitUntil) {
-      if (res.destroyed || res.writableEnded) return;
+      if (res.destroyed || res.writableEnded || res.closed) return;
       await new Promise((r) => setTimeout(r, 1000));
     }
   }
