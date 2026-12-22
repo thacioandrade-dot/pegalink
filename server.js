@@ -62,6 +62,9 @@ app.use((req, res, next) => {
   res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
   res.set('Cross-Origin-Opener-Policy', 'same-origin');
+  res.set('Origin-Agent-Cluster', '?1');
+  res.set('X-DNS-Prefetch-Control', 'off');
+  res.set('X-Permitted-Cross-Domain-Policies', 'none');
   // Adsterra usa scriptremoto e iframes próprios; allowlist explícita impede
   // execução de script em domínio não autorizado sem quebrar os anúncios.
   res.set('Content-Security-Policy', [
@@ -681,9 +684,25 @@ async function runHourlySelfTest(reason) {
   return lastSelfTest;
 }
 
+function cleanupTempDirs() {
+  try {
+    const tmp = require('node:os').tmpdir();
+    for (const name of fs.readdirSync(tmp)) {
+      if (!name.startsWith('pegalink-')) continue;
+      const full = path.join(tmp, name);
+      try {
+        const st = fs.statSync(full);
+        const ageMs = Date.now() - st.mtimeMs;
+        if (ageMs > 2 * 60 * 60 * 1000) fs.rmSync(full, { recursive: true, force: true });
+      } catch {}
+    }
+  } catch {}
+}
+
 app.listen(PORT, () => {
   console.log(`PegaLink rodando em http://localhost:${PORT}`);
   // Primeiro teste após subir; depois a cada 1 hora.
   setTimeout(() => { runHourlySelfTest('startup').catch(() => {}); }, 30_000).unref();
   setInterval(() => { runHourlySelfTest('hourly').catch(() => {}); }, 60 * 60 * 1000).unref();
+  setInterval(() => { cleanupTempDirs(); }, 30 * 60 * 1000).unref();
 });
