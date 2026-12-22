@@ -47,6 +47,9 @@ const INFO_CACHE_TTL = 10 * 60 * 1000;
 const INFO_CACHE_MAX = 200;
 const infoCache = new Map();
 app.use((req, res, next) => {
+  const reqId = (Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
+  req.requestId = reqId;
+  res.set('X-Request-Id', reqId);
   if (req.path.startsWith('/api/')) {
     res.set('X-Robots-Tag', 'noindex, nofollow');
     res.set('Cache-Control', 'no-store');
@@ -161,6 +164,16 @@ function healthPayload() {
 app.get('/api/health', (_req, res) => {
   res.set('Cache-Control', 'no-store');
   res.json(healthPayload());
+});
+
+app.post('/api/selftest', async (req, res) => {
+  const token = String(process.env.SELFTEST_TOKEN || '').trim();
+  const provided = String(req.get('x-selftest-token') || req.body?.token || '').trim();
+  if (!token || provided !== token) {
+    return res.status(401).json({ error: 'Não autorizado.', requestId: req.requestId });
+  }
+  const result = await runHourlySelfTest('manual');
+  res.json({ ok: true, result: lastSelfTest, requestId: req.requestId });
 });
 
 app.get('/healthz', (_req, res) => {
@@ -427,9 +440,11 @@ app.post('/api/download', rateLimit, async (req, res) => {
     }
   }
   if (!canStartDownload()) {
+    res.set('Retry-After', '10');
     return res.status(503).json({
       error: 'O servidor está finalizando outro download. Clique em tentar novamente em alguns segundos.',
-      code: 'BUSY_RETRY'
+      code: 'BUSY_RETRY',
+      requestId: req.requestId
     });
   }
 
@@ -604,15 +619,15 @@ app.use((req, res) => {
   res.status(404).type('html').send(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Página não encontrada — PegaLink</title><meta name="robots" content="noindex, follow"><link rel="canonical" href="${base}/"><link rel="stylesheet" href="/styles.css?v=20261216a"></head><body><main class="section" style="max-width:760px;margin:40px auto;padding:24px"><h1>Página não encontrada</h1><p>Essa página não existe ou foi movida.</p><p><a class="primary-btn" href="/">Voltar para o início</a></p><p style="margin-top:16px"><a href="/mapa-do-site">Ver mapa do site</a></p></main></body></html>`);
 });
 
-app.use((error, _req, res, _next) => {
+app.use((error, req, res, _next) => {
   if (error instanceof SyntaxError && error.status === 400) {
-    return res.status(400).json({ error: 'JSON inválido na requisição.' });
+    return res.status(400).json({ error: 'JSON inválido na requisição.', requestId: req.requestId });
   }
 
   // Essas mensagens foram escritas para o visitante. Antes, um link errado ou
   // um vídeo indisponível virava 500 genérico e o site parecia culpa do servidor.
   if (error instanceof DownloadError || error instanceof ValidationError) {
-    const payload = { error: error.message };
+    const payload = { error: error.message, requestId: req.requestId };
     if (error.code) payload.code = error.code;
     return res.status(error.status || 400).json(payload);
   }
@@ -622,14 +637,15 @@ app.use((error, _req, res, _next) => {
   if (status >= 500) {
     // Loga o detalhe apenas no servidor. A resposta pública nunca revela
     // mensagem de exceção, caminho de arquivo ou stack trace.
-    console.error('[erro]', error);
+    console.error('[erro]', { requestId: req.requestId, path: req.path, message: error && error.message });
   }
 
   // Nenhum detalhe técnico sai daqui: apenas mensagens controladas.
   return res.status(status).json({
     error: status >= 500
       ? 'Erro interno no servidor.'
-      : (error.message || 'Não foi possível concluir a solicitação.')
+      : (error.message || 'Não foi possível concluir a solicitação.'),
+    requestId: req.requestId
   });
 });
 
@@ -652,7 +668,7 @@ async function runHourlySelfTest(reason) {
     // Testa o próprio serviço local para detectar falhas e limpar slots presos.
     const result = await runSelfTest({ base: `http://127.0.0.1:${PORT}` });
     lastSelfTest = { ...result, reason };
-    const failed = (result.results || []).filter(r => !r.ok);
+    const failed = (result.results || []).filter(r => !r.ok && !r.softFail);
     if (failed.length) {
       console.warn('[selftest] falhas', failed.map(f => ({ platform: f.platform, status: f.status, code: f.code, error: f.error })));
     } else {
@@ -662,6 +678,7 @@ async function runHourlySelfTest(reason) {
     lastSelfTest = { ok: false, startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(), reason, error: error && error.message || String(error) };
     console.error('[selftest] erro', error);
   }
+  return lastSelfTest;
 }
 
 app.listen(PORT, () => {

@@ -1,4 +1,4 @@
-const base = process.env.BASE_URL || 'https://pegalink.xyz';
+﻿const base = process.env.BASE_URL || 'https://pegalink.xyz';
 
 async function check(name, fn) {
   try {
@@ -22,11 +22,18 @@ async function check(name, fn) {
     ['youtube', 'https://www.youtube.com/watch?v=jNQXAC9IVRw'],
     ['tiktok', 'https://www.tiktok.com/@scout2015/video/6718335390845095173'],
     ['instagram', 'https://www.instagram.com/reel/Dg0iHhQK_Q9/'],
+    ['facebook', 'https://www.facebook.com/facebook/videos/10153231379946729/'],
   ]) {
     await check('info:' + name, async () => {
       const r = await fetch(base + '/api/info', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({url}) });
       const t = await r.text();
-      if (!r.ok) throw new Error(r.status + ' ' + t.slice(0,120));
+      let j={}; try{ j=JSON.parse(t);}catch{}
+      if (!r.ok) {
+        if (name === 'youtube' && (j.code === 'YOUTUBE_BOT_BLOCK' || j.code === 'YOUTUBE_RATE_LIMIT' || j.code === 'YOUTUBE_FORBIDDEN')) {
+          return 'WARN ' + r.status + ' ' + (j.code || '') + ' (bloqueio externo do YouTube)';
+        }
+        throw new Error(r.status + ' ' + t.slice(0,120));
+      }
       return t.slice(0,80);
     });
   }
