@@ -670,7 +670,6 @@ form.addEventListener('submit', async (event) => {
       }
     }
 
-    try { localStorage.setItem('pegalink:lastUrl', url); } catch (_) {}
     renderResult({ ...data, url });
     resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (error) {
