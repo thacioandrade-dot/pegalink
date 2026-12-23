@@ -781,11 +781,9 @@ if (retryDownloadBtn) {
   try {
     const params = new URLSearchParams(window.location.search);
     const fromQuery = params.get('url') || params.get('link') || '';
-    const fromMemory = !fromQuery ? (localStorage.getItem('pegalink:lastUrl') || '') : '';
-    const url = fromQuery || fromMemory;
-    if (!url) return;
-    input.value = extractUrl(url);
+    if (!fromQuery) return;
+    input.value = extractUrl(fromQuery);
     input.dispatchEvent(new Event('input'));
-    if (fromQuery && isAcceptedLink(input.value)) scheduleAutoSearch(250);
+    if (isAcceptedLink(input.value)) scheduleAutoSearch(250);
   } catch (_) {}
 })();
