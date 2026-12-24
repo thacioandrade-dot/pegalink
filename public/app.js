@@ -443,13 +443,13 @@ async function readErrorPayload(response) {
   }
   const text = await response.text().catch(() => '');
   if (response.status === 524 || response.status === 504) {
-    return { error: 'O servidor demorou demais para responder. Tente novamente em instantes.' };
+    return { error: 'O servidor demorou demais para responder. Tente novamente em instantes.', code: 'TIMEOUT' };
   }
   if (response.status === 502 || response.status === 503) {
-    return { error: 'O servidor está temporariamente indisponível. Tente novamente em instantes.' };
+    return { error: 'O servidor está temporariamente indisponível. Tente novamente em instantes.', code: 'SERVER_UNAVAILABLE' };
   }
   if (/cloudflare|timed out|bad gateway/i.test(text)) {
-    return { error: 'O servidor demorou demais para responder. Tente novamente em instantes.' };
+    return { error: 'O servidor demorou demais para responder. Tente novamente em instantes.', code: 'TIMEOUT' };
   }
   return {};
 }
@@ -502,6 +502,7 @@ async function startDownload(option, button) {
       const error = new Error(data.error || 'Não foi possível gerar o download.');
       error.detail = data.detail;
       error.code = data.code;
+      error.requestId = data.requestId;
       throw error;
     }
 
@@ -568,9 +569,15 @@ async function startDownload(option, button) {
         : (error && error.name === 'AbortError'
           ? ' O servidor demorou demais para iniciar o download. Tente novamente ou escolha outra qualidade.'
           : (error.detail ? ` Detalhe: ${error.detail}` : '')));
-    downloadDetail.textContent = `${error.message === 'The operation was aborted.' ? 'O download demorou demais para começar.' : (error.message || 'Tente novamente em instantes.')}${detail}`;
+    const reqId = error && error.requestId ? ` (ID: ${error.requestId})` : '';
+    downloadDetail.textContent = `${error.message === 'The operation was aborted.' ? 'O download demorou demais para começar.' : (error.message || 'Tente novamente em instantes.')}${detail}${reqId}`;
     finishDownloadAnimation(false);
     if (downloadActions) downloadActions.hidden = false;
+    const reportBtn = document.getElementById('report-problem-btn');
+    if (reportBtn && currentVideo) {
+      const body = `Link do video: ${currentVideo.url || ''}\nPlataforma: ${currentVideo.platform || ''}\nErro: ${(error && error.message) || ''}\nCodigo: ${(error && error.code) || ''}\nRequestId: ${(error && error.requestId) || ''}\n`;
+      reportBtn.href = `https://github.com/thacioandrade-dot/pegalink/issues/new?title=${encodeURIComponent('Problema no download')}&body=${encodeURIComponent(body)}`;
+    }
   } finally {
     setBusy(false);
   }
@@ -662,6 +669,7 @@ form.addEventListener('submit', async (event) => {
         const error = new Error(data.error || 'Não foi possível buscar o vídeo.');
         error.detail = data.detail;
         error.code = data.code;
+        error.requestId = data.requestId;
         throw error;
       }
       infoMemory.set(url, data);

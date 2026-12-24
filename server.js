@@ -583,7 +583,7 @@ app.post('/api/download', rateLimit, async (req, res) => {
     const publicError = error instanceof DownloadError ? error : friendlyError(error, platform);
     console.error('[download]', error);
     if (!res.headersSent) {
-      const payload = { error: publicError.message };
+      const payload = { error: publicError.message, requestId: req.requestId };
       if (publicError.code) payload.code = publicError.code;
       res.status(publicError.status || 400).json(payload);
     }
