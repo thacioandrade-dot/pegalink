@@ -48,6 +48,7 @@ const clearBtn = document.getElementById('clear-btn');
 const searchBtn = document.getElementById('search-btn');
 const chip = document.getElementById('platform-chip');
 const errorBox = document.getElementById('form-error');
+const formReportLink = document.getElementById('form-report-link');
 
 const resultSection = document.getElementById('resultado');
 const thumb = document.getElementById('result-thumb');
@@ -176,12 +177,18 @@ function showError(message, detail, requestId) {
   errorBox.textContent = rid ? `${base} (ID: ${rid})` : base;
   errorBox.hidden = false;
   input.setAttribute('aria-invalid', 'true');
+  if (formReportLink) {
+    const body = `Link do video: ${input.value || ''}\nErro: ${text}\nRequestId: ${rid}\n`;
+    formReportLink.href = `https://github.com/thacioandrade-dot/pegalink/issues/new?title=${encodeURIComponent('Problema no download')}&body=${encodeURIComponent(body)}`;
+    formReportLink.hidden = false;
+  }
 }
 
 function clearError() {
   errorBox.textContent = '';
   errorBox.hidden = true;
   input.removeAttribute('aria-invalid');
+  if (formReportLink) formReportLink.hidden = true;
 }
 
 function setLoading(loading) {
