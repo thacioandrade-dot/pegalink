@@ -168,10 +168,12 @@ function applyPastedText(text) {
   scheduleAutoSearch();
 }
 
-function showError(message, detail) {
+function showError(message, detail, requestId) {
   const text = String(message || '').trim();
   const extra = String(detail || '').trim();
-  errorBox.textContent = extra && extra.toLowerCase() !== text.toLowerCase() ? `${text} (${extra})` : text;
+  const rid = String(requestId || '').trim();
+  const base = extra && extra.toLowerCase() !== text.toLowerCase() ? `${text} (${extra})` : text;
+  errorBox.textContent = rid ? `${base} (ID: ${rid})` : base;
   errorBox.hidden = false;
   input.setAttribute('aria-invalid', 'true');
 }
@@ -690,7 +692,7 @@ form.addEventListener('submit', async (event) => {
       : (error && error.code === 'PLATFORM_BOT_BLOCK'
         ? 'Dica: a plataforma bloqueou temporariamente. Aguarde alguns minutos, tente outro link público ou teste outra rede.'
         : (isAbort ? '' : error.detail));
-    showError(message, extra);
+    showError(message, extra, error && error.requestId);
   } finally {
     clearSearchProgress();
     setLoading(false);
