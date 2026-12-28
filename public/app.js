@@ -700,6 +700,11 @@ form.addEventListener('submit', async (event) => {
         ? 'Dica: a plataforma bloqueou temporariamente. Aguarde alguns minutos, tente outro link público ou teste outra rede.'
         : (isAbort ? '' : error.detail));
     showError(message, extra, error && error.requestId);
+    if (formReportLink) {
+      const body = `Link do video: ${url}\nErro: ${message}\nDetalhe: ${extra || ''}\nRequestId: ${(error && error.requestId) || ''}\n`;
+      formReportLink.href = `https://github.com/thacioandrade-dot/pegalink/issues/new?title=${encodeURIComponent('Problema na busca/download')}&body=${encodeURIComponent(body)}`;
+      formReportLink.hidden = false;
+    }
   } finally {
     clearSearchProgress();
     setLoading(false);
