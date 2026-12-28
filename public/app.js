@@ -573,7 +573,7 @@ async function startDownload(option, button) {
     downloadStatus.textContent = 'Não foi possível baixar';
     const detail = error && error.code === 'YOUTUBE_BOT_BLOCK'
       ? ' Dica: aguarde alguns minutos e tente outro link do YouTube. TikTok e Instagram seguem funcionando normalmente. Se você é o dono do site, atualize os cookies do YouTube no servidor.'
-      : (error && error.code === 'PLATFORM_BOT_BLOCK'
+      : ((error && (error.code === 'PLATFORM_BOT_BLOCK' || error.code === 'PLATFORM_RATE_LIMIT' || error.code === 'PLATFORM_FORBIDDEN'))
         ? ' Dica: a plataforma bloqueou temporariamente. Aguarde alguns minutos e tente novamente.'
         : (error && error.name === 'AbortError'
           ? ' O servidor demorou demais para iniciar o download. Tente novamente ou escolha outra qualidade.'
@@ -696,7 +696,7 @@ form.addEventListener('submit', async (event) => {
       : (error.message || 'Tente novamente em instantes.');
     const extra = error && error.code === 'YOUTUBE_BOT_BLOCK'
       ? 'Dica: aguarde alguns minutos e tente outro link do YouTube. TikTok e Instagram seguem funcionando normalmente. Se você é o dono do site, atualize os cookies do YouTube no servidor.'
-      : (error && error.code === 'PLATFORM_BOT_BLOCK'
+      : ((error && (error.code === 'PLATFORM_BOT_BLOCK' || error.code === 'PLATFORM_RATE_LIMIT' || error.code === 'PLATFORM_FORBIDDEN'))
         ? 'Dica: a plataforma bloqueou temporariamente. Aguarde alguns minutos, tente outro link público ou teste outra rede.'
         : (isAbort ? '' : error.detail));
     showError(message, extra, error && error.requestId);
