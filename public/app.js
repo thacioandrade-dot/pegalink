@@ -502,8 +502,9 @@ async function startDownload(option, button) {
       if (response.ok) break;
 
       const data = await readErrorPayload(response);
-      if (data && data.code === 'BUSY_RETRY' && attempt < 2) {
-        downloadStatus.textContent = 'O servidor está liberando espaço… tentando de novo';
+      const retryable = data && (data.code === 'BUSY_RETRY' || response.status === 502 || response.status === 503 || response.status === 504);
+      if (retryable && attempt < 2) {
+        downloadStatus.textContent = 'O servidor está ocupado… tentando de novo';
         downloadDetail.textContent = `Tentativa automática ${attempt + 1}/2`;
         await new Promise((r) => setTimeout(r, 2500));
         continue;
