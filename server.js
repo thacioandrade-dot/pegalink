@@ -554,7 +554,10 @@ app.post('/api/download', rateLimit, async (req, res) => {
   };
 
   try {
-    if (option.streamable !== false) {
+    // Áudio MP3 extraído via ffmpeg pode truncar quando enviado em stream (stdout).
+    // Para áudio, prioriza download em arquivo completo para evitar MP3 cortado.
+    const canStream = option.streamable !== false && option.kind !== 'audio';
+    if (canStream) {
       try {
         streamed = await createStream({
           url,
