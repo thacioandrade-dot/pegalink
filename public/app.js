@@ -402,7 +402,8 @@ function renderResult(video) {
     name.textContent = recommended ? `${option.label} (recomendado)` : option.label;
     const detail = document.createElement('span');
     detail.className = 'format-detail';
-    detail.textContent = option.detail;
+    const sizeLabel = option.size ? ` · ~${formatBytes(option.size)}` : '';
+    detail.textContent = `${option.detail || ''}${sizeLabel}`;
     text.append(name, detail);
 
     button.append(icon, text);
