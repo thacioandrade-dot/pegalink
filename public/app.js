@@ -179,7 +179,7 @@ function showError(message, detail, requestId) {
   input.setAttribute('aria-invalid', 'true');
   if (formReportLink) {
     const body = `Link do video: ${input.value || ''}\nErro: ${text}\nRequestId: ${rid}\n`;
-    formReportLink.href = `mailto:thacioandrade@outlook.com?subject=${encodeURIComponent('Problema no PegaLink')}&body=${encodeURIComponent(body)}`;
+    formReportLink.href = `/reportar-problema?subject=${encodeURIComponent('Problema no PegaLink')}&body=${encodeURIComponent(body)}`;
     formReportLink.hidden = false;
   }
 }
@@ -587,7 +587,7 @@ async function startDownload(option, button) {
     const reportBtn = document.getElementById('report-problem-btn');
     if (reportBtn && currentVideo) {
       const body = `Link do video: ${currentVideo.url || ''}\nPlataforma: ${currentVideo.platform || ''}\nErro: ${(error && error.message) || ''}\nCodigo: ${(error && error.code) || ''}\nRequestId: ${(error && error.requestId) || ''}\n`;
-      reportBtn.href = `mailto:thacioandrade@outlook.com?subject=${encodeURIComponent('Problema no PegaLink')}&body=${encodeURIComponent(body)}`;
+      reportBtn.href = `/reportar-problema?subject=${encodeURIComponent('Problema no PegaLink')}&body=${encodeURIComponent(body)}`;
     }
   } finally {
     setBusy(false);
@@ -704,7 +704,7 @@ form.addEventListener('submit', async (event) => {
     showError(message, extra, error && error.requestId);
     if (formReportLink) {
       const body = `Link do video: ${url}\nErro: ${message}\nDetalhe: ${extra || ''}\nRequestId: ${(error && error.requestId) || ''}\n`;
-      formReportLink.href = `mailto:thacioandrade@outlook.com?subject=${encodeURIComponent('Problema no PegaLink')}&body=${encodeURIComponent(body)}`;
+      formReportLink.href = `/reportar-problema?subject=${encodeURIComponent('Problema no PegaLink')}&body=${encodeURIComponent(body)}`;
       formReportLink.hidden = false;
     }
   } finally {
